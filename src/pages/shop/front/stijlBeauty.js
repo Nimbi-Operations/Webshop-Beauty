@@ -4,3 +4,4 @@ export { BeautyProductGrid } from './BeautyCards';
 export { BeautyProductView } from './BeautyProduct';
 export { BeautyCategoryNav, BeautyCategoryWait, renderBeautySection } from './BeautySections';
 export { beautyCss as css } from './beautyCss';
+export { keuzeNaam } from './beautyKit';

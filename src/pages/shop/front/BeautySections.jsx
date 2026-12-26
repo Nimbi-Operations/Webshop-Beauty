@@ -141,12 +141,12 @@ export function BeautyCategoryNav({ tree, path, go, root = '', attrs = null, att
   const title = node ? node.name : (path ? lastPart(path) : (attrTitle || tNL("Alle producten")));
   return (
     <header className="shop-bty-cathead">
-      <nav aria-label={tNL("Kruimelpad")} className="shop-bty-crumbs">
+      {(trail || path) && <nav aria-label={tNL("Kruimelpad")} className="shop-bty-crumbs">
         <a href={`${root}/producten`} onClick={open(go, '/producten')}>{tNL("Alle producten")}</a>
         {(trail || []).slice(0, -1).map((n) => (
           <React.Fragment key={n.path}><span aria-hidden="true">/</span><a href={`${root}/categorie/${nodeSlug(n)}`} onClick={open(go, `/categorie/${nodeSlug(n)}`)}>{n.name}</a></React.Fragment>
         ))}
-      </nav>
+      </nav>}
       <h1>{title}</h1>
       {node?.count != null ? <p className="shop-bty-catcount">{tNLt`${node.count} producten`}</p> : <p className="shop-bty-catcount" />}
       {row.length > 0 && (

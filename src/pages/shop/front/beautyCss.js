@@ -67,7 +67,7 @@ export function beautyCss(scope = '.nimbi-shop') {
     r('.shop-bty-card[data-tint="1"] .shop-bty-card-media', 'background:color-mix(in srgb,var(--shop-accent) 9%,var(--shop-surface))'),
     r('.shop-bty-card[data-tint="2"] .shop-bty-card-media', 'background:color-mix(in srgb,var(--shop-bg) 55%,var(--shop-surface))'),
     r('.shop-bty-card[data-tint="3"] .shop-bty-card-media', 'background:color-mix(in srgb,var(--shop-border) 70%,var(--shop-surface))'),
-    r('.shop-bty-card-media img', `position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:11% 13%;object-fit:contain;mix-blend-mode:multiply;transition:transform .9s ${EASE},opacity .45s ${EASE}`),
+    r('.shop-bty-card-media img', `position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:6% 7%;object-fit:contain;mix-blend-mode:multiply;transition:transform .9s ${EASE},opacity .45s ${EASE}`),
     r('.shop-bty-card:hover .shop-bty-card-media img', 'transform:scale(1.03)'),
     r('.shop-bty-card-alt', 'opacity:0'),
     r('.shop-bty-card-media[data-alt="1"] img', 'opacity:0'),
@@ -99,7 +99,7 @@ export function beautyCss(scope = '.nimbi-shop') {
     r('.shop-bty-card-price b[data-sale="1"]', 'color:var(--shop-sale)'),
     r('.shop-bty-card-price s', 'font-size:13.5px;color:var(--shop-muted)'),
     r('.shop-bty-unit', 'font-size:12.5px;line-height:17px;color:var(--shop-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'),
-    `@media (max-width:640px){${s} .shop-bty-grid{gap:32px 12px}${s} .shop-bty-card-title{font-size:14.5px}${s} .shop-bty-flag{font-size:12px;padding:5px 6px}${s} .shop-bty-card-media img{padding:9% 10%}}`,
+    `@media (max-width:640px){${s} .shop-bty-grid{gap:32px 12px}${s} .shop-bty-card-title{font-size:14.5px}${s} .shop-bty-flag{font-size:12px;padding:5px 6px}${s} .shop-bty-card-media img{padding:5% 5%}}`,
     `@media (max-width:400px){${s} .shop-bty-dots-row i:nth-child(n+4){display:none}${s} .shop-bty-add-price{display:none}}`,
     // In een productrij (StoreSections) zijn de kaarten iets breder op een telefoon; de rij zelf scrolt, de pagina niet.
     // contain:inline-size: de breedte van de rij telt niet mee voor de blokken eromheen, zodat een lange rij kaarten
@@ -114,7 +114,7 @@ export function beautyCss(scope = '.nimbi-shop') {
 
     // ── Categoriekop ──
     r('.shop-bty-cathead', 'padding:20px 0 0;margin:0 0 32px;border-bottom:1px solid var(--shop-border)'),
-    r('.shop-bty-crumbs', 'display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--shop-muted)'),
+    r('.shop-bty-crumbs', 'display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--shop-muted)'),
     r('.shop-bty-crumbs a', 'display:inline-flex;align-items:center;min-height:44px;color:var(--shop-muted);text-decoration:none'),
     r('.shop-bty-crumbs>span', 'display:inline-flex;align-items:center'),
     r('.shop-bty-crumbs a:hover', 'color:var(--shop-text);text-decoration:underline'),
@@ -125,7 +125,7 @@ export function beautyCss(scope = '.nimbi-shop') {
     r('.shop-bty-subnav a', 'flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px;padding:0;font-size:15px;color:var(--shop-muted);text-decoration:none;border-bottom:1.5px solid transparent'),
     r('.shop-bty-subnav a:hover', 'color:var(--shop-text)'),
     r('.shop-bty-subnav a[aria-current="page"]', 'color:var(--shop-text);border-bottom-color:var(--shop-text)'),
-    r('.shop-bty-subnav sup', 'font-size:11px;margin-left:3px;font-variant-numeric:tabular-nums;align-self:flex-start;margin-top:8px'),
+    r('.shop-bty-subnav sup', 'font-family:var(--shop-font-body);font-size:12px;line-height:1;margin-left:3px;font-variant-numeric:lining-nums tabular-nums;align-self:center;position:relative;top:-5px;vertical-align:baseline'),
     // Plek voor de categoriekop zolang de categorieboom laadt (BeautyCategoryWait), en op elke pagina een hoofdvak van
     // minstens een scherm: de footer begint onder de vouw en springt niet weg als de kop of de producten binnenkomen.
     r('.shop-bty-wait-sub', 'height:48px'),
@@ -142,6 +142,7 @@ export function beautyCss(scope = '.nimbi-shop') {
     r('.shop-bty-filter-on', 'display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 0;font-size:14.5px'),
     r('.shop-bty-filter-on button', 'min-height:32px;background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--shop-text);text-decoration:underline;text-underline-offset:3px;cursor:pointer'),
     // Telefoon: één rij die zijwaarts schuift, zodat de producten direct onder de filters beginnen.
+    `@media (max-width:760px){${s} .shop-bty-cathead{padding-top:0;margin-bottom:14px}${s} .shop-bty-cathead h1,${s} .shop-bty-wait-h1{margin-top:6px}${s} .shop-bty-catcount{margin-bottom:12px}${s} .shop-bty-catcount:empty{display:none}${s} .shop-bty-filters{padding:10px 0 12px}}`,
     `@media (max-width:760px){${s} .shop-bty-filter-row{display:flex;overflow-x:auto;contain:inline-size;scrollbar-width:none;margin:0 calc(var(--bty-pad) * -1);padding:0 var(--bty-pad);scroll-padding:0 var(--bty-pad)}${s} .shop-bty-filter-row::-webkit-scrollbar{display:none}${s} .shop-bty-filter{flex:0 0 44%}${s} .shop-bty-filter select{font-size:16px}}`,
 
     // ── Productpagina ──
@@ -358,7 +359,7 @@ export function beautyCss(scope = '.nimbi-shop') {
     `@keyframes bty-up{from{transform:translateY(100%)}to{transform:none}}`,
     `@media (max-width:960px){${s} .shop-bty-stickybuy{display:flex}${s}:has(.shop-bty-stickybuy) .shop-bty-footer{padding-bottom:84px}}`,
     // Tikdoelen op een telefoon minstens 24 px hoog (kruimelpad, footer, links in de feiten), velden 16 px (geen zoom in iOS).
-    `@media (max-width:960px){${s} .shop-bty-crumbs a{display:inline-block;padding:6px 0}${s} .shop-bty-foot-cols a,${s} .shop-bty-foot-bar a,${s} .shop-bty-foot-bar button{display:inline-block;padding:5px 0}`
+    `@media (max-width:960px){${s} .shop-bty-foot-cols a,${s} .shop-bty-foot-bar a,${s} .shop-bty-foot-bar button{display:inline-block;padding:5px 0}`
       + `${s} .shop-bty-facts dd a,${s} .shop-bty-brandlink{display:inline-block;padding:4px 0}${s} .shop-bty-foot-cols ul{gap:2px}`
       + `${s} input,${s} select,${s} textarea{font-size:16px!important}${s} .shop-bty-flag{font-size:12px}${s} .shop-bty-subnav sup{font-size:12px}}`,
     // Pro-secties (vragen, nieuwsbrief) en de aankondiging: tikdoelen minstens 24 px, geen tekst onder 12 px.
@@ -377,7 +378,6 @@ export function beautyCss(scope = '.nimbi-shop') {
     r('main div:has(>select):has(>a[href$="/sortering"])>span:empty', 'flex:1 0 8px'),
     // Op een telefoon komt de Filters-knop (gedeelde code) boven de resultaten zodra de filters binnen zijn: zijn plek
     // (knop 44 + 6 marge + 24 tussenruimte) is er al tijdens het laden, de resultaten schuiven dan niet omlaag.
-    `@media (max-width:680px){${s} main div:has(>div[style*="999 1 420px"]):not(:has(>aside)):not(:has(.shop-bty-card)){padding-top:74px}}`,
     // Melding testwinkel (gedeelde code): komt binnen na het laden en zou alles eronder omlaag duwen. Als klein label
     // onderin, buiten de opbouw, en niet klikbaar (tikken gaat erdoorheen); boven de koopbalk als die er is.
     r('.shop-test-notice', 'position:fixed;left:8px;bottom:8px;z-index:30;max-width:calc(100% - 16px);box-sizing:border-box;padding:4px 10px!important;border-radius:999px;font-size:12px!important;line-height:1.35;text-align:left!important;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.12)'),

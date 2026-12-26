@@ -62,6 +62,9 @@ export function cardVolume(p) {
   return tNLt`${sizes.length} maten`;
 }
 
+/** Naam van de keuze op de productpagina. */
+export const keuzeNaam = () => tNL("Inhoud");
+
 /** Eenheidsprijs op een kaart: alleen bij één inhoud (anders verschilt hij per maat). */
 export function cardUnitPrice(p) {
   const sizes = uniq(p?.sizes);
@@ -72,7 +75,7 @@ export function cardUnitPrice(p) {
 export function cardFlags(p) {
   const out = [];
   const pct = Number(p?.sale_pct) || salePct(p?.price, p?.list_price);
-  if (pct) out.push({ kind: 'sale', label: `−${pct}%` });
+  if (pct || p?.has_sale) out.push({ kind: 'sale', label: pct ? `−${pct}%` : tNL("Sale") });
   if (p?.in_stock === false) out.push({ kind: 'out', label: tNL("Uitverkocht") });
   else if ((p?.badges || []).some((b) => b?.kind === 'low_stock')) out.push({ kind: 'low', label: tNL("Bijna uitverkocht") });
   return out;
