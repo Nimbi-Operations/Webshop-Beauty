@@ -14,16 +14,18 @@ import { StoreAvailability } from '../omni/OmniStorefront';
 import { ProductQuestionLink } from '../service/ShopService';
 import { CmsBlocks, BrandTeaser } from './CmsViews';
 import { ShopLook } from './proKit';
+import { toonPrijs } from './geld';
 import { ProIcon } from './ProIcons';
 import { merchantHidden } from '../merchantVisibility';
 import { ColorwayChoice } from './ColorwayChoice';
-import { tShop } from './shopTexts'; // categorienamen in de taal van de bezoeker
+import { tShop, winkelWoord } from './shopTexts'; // categorienamen in de taal van de bezoeker
 import { deliveryText as estimateText, returnCheckText } from '../levering';
 import { productAlt } from '../legal/a11y';
 import { ReportLink } from '../legal/LegalPages';
 import { SizeAdviceNote } from '../sizing/SizeAdvice'; // maatadvies
 import UgcGallery from './UgcGallery';
 import ProductSafety from './ProductSafety'; // productveiligheid (GPSR)
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const enc = encodeURIComponent;
 /** Eerste stuk tekst tot een zinseinde rond max tekens. */
@@ -63,7 +65,7 @@ export function attrValue(v) {
 export function attrLabel(key) {
   const last = String(key || '').split(/[.:/]/).map((x) => x.trim()).filter(Boolean).pop() || String(key || '');
   const words = last.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return words ? tNL(words.charAt(0).toUpperCase() + words.slice(1)) : '';
+  return words ? kies(tNL(words.charAt(0).toUpperCase() + words.slice(1)), tShop(words.charAt(0).toUpperCase() + words.slice(1))) : '';
 }
 /** Hoogstens 4 korte kenmerken voor de rij onder de titel (materiaal, kleur, pasvorm…: wat de feed heeft). */
 export function keyAttributes(attrs, n = 4) {
@@ -96,8 +98,7 @@ export function ProProductView(props) {
   const images = Array.isArray(props.images) ? props.images : (p.images || []);
   const n = images.length;
   const cur = images[img] || images[0];
-  const price = variant?.price ?? base?.price;
-  const list = variant ? variant.list_price : base?.list_price;
+  const { price, list, from } = toonPrijs(sizeVariants, variant, base); // nog niets gekozen en de prijzen verschillen: "vanaf"
   const onSale = list != null && price != null && Number(list) > Number(price) + 0.004;
   const pct = onSale ? Math.round((1 - Number(price) / Number(list)) * 100) : 0;
   const desc = textOnly(p.description);
@@ -126,6 +127,19 @@ export function ProProductView(props) {
   ];
   const step = (d) => setImg((i) => ((Number(i) || 0) + d + n) % n);
   const maxQty = Math.max(1, Math.min(10, variant && !variant.in_stock && preorder ? 10 : variant?.stock ?? 10));
+  // In de nieuwe vorm na de koopknop: die moet op een gewoon scherm meteen te zien zijn.
+  const uitleg = (
+    <>
+        {lead && <p className="shop-pro-lead">{lead}{lead.length < desc.length && <> <a href="#shop-pro-info">{tNL("Lees meer")}</a></>}</p>}
+      {checks.length > 0 && <ul className="shop-pro-inline-checks">{checks.map((c) => <li key={c}><ProIcon name="check" size={14} />{c}</li>)}</ul>}
+      {p.brand && <BrandTeaser api={api} brand={p.brand} root={root} go={go} />}
+      {attrs.length > 0 && (
+        <dl className="shop-pro-keyattrs">
+          {attrs.map(([k, v]) => <div key={k}><dt>{attrLabel(k)}</dt><dd>{attrValue(v)}</dd></div>)}
+        </dl>
+      )}
+    </>
+  );
   return (
     <>
       <nav aria-label={tNL("Kruimelpad")} className="shop-pro-crumbs">
@@ -163,17 +177,10 @@ export function ProProductView(props) {
             {p.brand && <a className="shop-pro-eyebrow shop-tap" href={`${root}/?merk=${enc(p.brand)}`} onClick={nav(go, `/?merk=${enc(p.brand)}`)} style={{ textDecoration: 'none' }}>{p.brand}</a>}
             <h1 className="shop-pro-display">{p.title}</h1>
           </div>
-          {lead && <p className="shop-pro-lead">{lead}{lead.length < desc.length && <> <a href="#shop-pro-info">{tNL("Lees meer")}</a></>}</p>}
-          {checks.length > 0 && <ul className="shop-pro-inline-checks">{checks.map((c) => <li key={c}><ProIcon name="check" size={14} />{c}</li>)}</ul>}
-          {p.brand && <BrandTeaser api={api} brand={p.brand} root={root} go={go} />}
-          {attrs.length > 0 && (
-            <dl className="shop-pro-keyattrs">
-              {attrs.map(([k, v]) => <div key={k}><dt>{attrLabel(k)}</dt><dd>{attrValue(v)}</dd></div>)}
-            </dl>
-          )}
+          {!nieuw() && uitleg}
           <div>
             <div className="shop-pro-pricerow">
-              <span className={`shop-pro-pdp-price${onSale ? ' shop-pro-price--sale' : ''}`}>{eur(price)}</span>
+              <span className={`shop-pro-pdp-price${onSale ? ' shop-pro-price--sale' : ''}`}>{nieuw() && (from && <small className="shop-vanaf">{tNL("vanaf")} </small>)}{eur(price)}</span>
               {onSale && <s className="shop-pro-old" style={{ fontSize: 17 }}><span className="shop-sr-only">{tNL("Oude prijs")} </span>{eur(list)}</s>}
               {onSale && <span className="shop-pro-pill shop-pro-pill--sale">−{pct}%</span>}
             </div>
@@ -191,8 +198,8 @@ export function ProProductView(props) {
                 return (
                   <button key={v.sku_ref} type="button" className="shop-pro-variant" disabled={!orderable} aria-pressed={variant?.sku_ref === v.sku_ref}
                     data-preorder={!v.in_stock && preorder ? '1' : '0'} title={!v.in_stock && preorder ? preorder.text : undefined} onClick={() => { setVariant(v); setErr(null); }}>
-                    {dot && <span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 999, background: dot, border: '1px solid rgba(0,0,0,.18)' }} />}
-                    {[v.size, colorways.length ? null : v.color].filter(Boolean).join(' · ') || tNL("Standaard")}
+                    {dot && <span aria-hidden="true" data-kleur="" style={{ width: 14, height: 14, borderRadius: 999, background: dot, border: '1px solid rgba(0,0,0,.18)' }} />}
+                    {[v.size, colorways.length ? null : v.color].filter(Boolean).join(kies(' · ', ', ')) || tNL("Standaard")}
                   </button>
                 );
               })}
@@ -209,7 +216,7 @@ export function ProProductView(props) {
               {Array.from({ length: maxQty }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
             </select>
             <button type="button" className="shop-pro-add" onClick={add}>
-              <ProIcon name="bag" />{tNL("In winkelwagen")}{price != null && <span className="shop-pro-add-price">· {eur(Number(price) * qty)}</span>}
+              <ProIcon name="bag" />{winkelWoord("In winkelwagen")}{price != null && <span className="shop-pro-add-price">{!nieuw() && ("· ")}{eur(Number(price) * qty)}</span>}
             </button>
           </div>
           {estimate && <div className="shop-pro-delivery" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#166534', marginTop: -4 }}>
@@ -227,6 +234,7 @@ export function ProProductView(props) {
             estimate={(price ?? 0) * qty} getCart={async () => { const c = await api('/cart', { method: 'POST', body: { lines: [lineFor()] } }); if (c.unavailable?.length || !c.quote?.parts?.length) throw new Error(tNL("Dit artikel is nu niet leverbaar.")); return c; }} /></div>}
           <Err text={err} />
           {msg && <div role="status" style={{ fontSize: 14, color: '#166534' }}>{msg} <a href={`${root}/winkelwagen`} onClick={nav(go, '/winkelwagen')} style={{ color: 'var(--shop-text)', fontWeight: 600 }}>{tNL("Naar winkelwagen")}</a></div>}
+          {nieuw() && uitleg}
           <ul className="shop-pro-iconrow">
             {icons.map((x) => <li key={x.icon}><span className="shop-pro-usp-icon"><ProIcon name={x.icon} size={17} /></span><span style={{ minWidth: 0 }}><b>{x.title}</b><small>{x.sub}</small></span></li>)}
           </ul>

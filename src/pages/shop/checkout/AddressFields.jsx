@@ -1,4 +1,4 @@
-// Adresvelden met postcodecheck (F6). Nederland + postcodecheck aan: eerst postcode en huisnummer,
+// Adresvelden met postcodecheck. Nederland + postcodecheck aan: eerst postcode en huisnummer,
 // straat en plaats vullen zich (via onze server en PDOK; het IP-adres van de klant gaat niet naar
 // derden) en blijven aanpasbaar. Lukt het niet of een ander land: gewoon zelf invullen.
 // prefix: het deel vóór de veldnaam in foutmeldingen van de API (bijv. shipping_address.), zie formFields.jsx.
@@ -7,8 +7,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { tNL } from '../../../i18n/tNL';
 import { SUB, OK, input, Field } from './ui';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
-const g3 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 };
+const g3 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 }; // vorige vorm
+// Postcode, huisnummer en toevoeging horen naast elkaar, ook op een telefoon; straat en plaats krijgen de ruimte.
+const drie = { '--veldrij': 3 };
 const NL_PC = /^[1-9][0-9]{3}\s?[A-Za-z]{2}$/;
 
 export default function AddressFields({ api, lookup = false, country = 'NL', value, onChange, prefix = '' }) {
@@ -48,16 +51,17 @@ export default function AddressFields({ api, lookup = false, country = 'NL', val
   if (on) {
     return (
       <div>
-        <div style={g3}>{pcField}{nrField}{extField}</div>
-        {hint && <div role="status" style={{ fontSize: 13, color: status === 'found' ? OK : SUB, margin: '-4px 0 10px' }}>{hint}</div>}
-        <div style={g3}>{streetField}{cityField}</div>
+        <div className={nieuw() ? "shop-veldrij" : undefined} style={kies(g3, drie)}>{pcField}{nrField}{extField}</div>
+        {hint && <div role="status" style={{ fontSize: kies(13, 14), color: status === 'found' ? OK : SUB, margin: '-4px 0 10px' }}>{hint}</div>}
+        <div className={nieuw() ? "shop-veldrij shop-veldrij--smal1" : undefined} style={nieuw() ? undefined : g3}>{streetField}{cityField}</div>
       </div>
     );
   }
   return (
     <div>
-      <div style={g3}>{streetField}{nrField}{extField}</div>
-      <div style={g3}>{pcField}{cityField}</div>
+      {nieuw() && (streetField)}
+      <div className={nieuw() ? "shop-veldrij" : undefined} style={nieuw() ? undefined : g3}>{!nieuw() && (streetField)}{nrField}{extField}</div>
+      <div className={nieuw() ? "shop-veldrij" : undefined} style={nieuw() ? undefined : g3}>{pcField}{cityField}</div>
     </div>
   );
 }

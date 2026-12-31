@@ -1,13 +1,15 @@
 // Stijl High-end (layout 'pro'): pure hulpjes voor productkaarten, de grote productcarrousel, de categoriekop en
-// het groeperen van homepage-secties. Geen API-verzoeken, geen DOM: los te testen (ProSections.test.jsx).
+// het groeperen van homepage-secties. Geen API-verzoeken, geen DOM: los te testen.
 // ShopLook: de huisstijl en winkelinfo voor diep in de boom (productkaart, productpagina, catalogus), zonder ze
 // door elke component heen te geven. money: prijs in de gekozen valuta (ShopPage).
 
 import { createContext } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
+import { API_BASE_URL } from '../../../config.js';
+import { euro } from './geld';
+import { nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 import { shopLocale, tShop } from './shopTexts'; // datums en losse woorden (basiskleur) in de taal van de bezoeker
 
-const euro = (v) => (v == null || v === '' ? '' : `€ ${Number(v).toFixed(2).replace('.', ',')}`);
 export const ShopLook = createContext({ theme: null, info: null, money: euro });
 export const defaultMoney = euro;
 
@@ -93,6 +95,32 @@ export const productImg = (u) => (typeof u === 'string' && /^(https?:\/\/[^\s<>"
 // origineel. Een adres van elders (CDN, feed, image-bucket) blijft zoals het is: daar bestaat geen kleine variant.
 const BEELD_BREEDTES = [160, 320, 480, 640, 960, 1280];
 const EIGEN_BESTAND = /^((?:https?:\/\/[^/?#\s]+)?)\/api\/files\/([^?#\s]+\.(?:jpe?g|png|webp|avif))$/i;
+
+// Productfoto's uit feeds staan op ons afbeeldingsdomein. De backend zegt in de winkelgegevens welk adres dat is (photo_base)
+// en levert ze dan ook kleiner: /api/winkelfoto/<breedte>/<pad>. Adressen en maten
+// gelijk houden aan dat bestand: de eerste weergave van de server vraagt dezelfde foto's, en die hoeven dan maar één keer binnen.
+let FOTO_BASIS = '';
+export const zetFotoBasis = (v) => { FOTO_BASIS = typeof v === 'string' && /^https:\/\/[^\s<>"'`]+$/.test(v) ? v : ''; };
+const FOTO_BREEDTES = [160, 320, 480, 640, 960];
+const FOTO_PAD = /^\d{1,9}\/\d{1,15}(?:-v\d{1,6})?(?:\/[a-z0-9-]{1,120})?\.(?:jpe?g|png|webp)$/;
+/** img-attributen (sizes, srcSet, src) voor een eigen productfoto, of null als het een ander adres is. */
+export function kaartImg(url, sizes) {
+  const u = String(url || '');
+  if (!FOTO_BASIS || !u.startsWith(`${FOTO_BASIS}/`) || !FOTO_PAD.test(u.slice(FOTO_BASIS.length + 1))) return null;
+  const at = (w) => `${API_BASE_URL}/api/winkelfoto/${w}/${u.slice(FOTO_BASIS.length + 1)}`;
+  return { sizes, srcSet: FOTO_BREEDTES.map((w) => `${at(w)} ${w}w`).join(', '), src: at(320) };
+}
+/** Hoe breed de foto op een kaart staat, per schermbreedte. De foto vult 88% van de kaart. */
+export function fotoMaten(layout, pro = false) {
+  const kol = [3, 4, 5, 6].includes(Number(layout?.product_columns)) ? Number(layout.product_columns) : 0;
+  const max = Math.max(960, Math.min(1600, Number(layout?.max_width) || 1180));
+  const breed = kol ? Math.ceil((0.88 * max) / kol) : pro ? 300 : 230;
+  if (kol) return `(max-width: 640px) 42vw, (max-width: 1000px) 29vw, ${breed}px`;
+  return `(max-width: ${pro ? 491 : 389}px) 82vw, (max-width: 640px) 42vw, ${breed}px`; // zonder vast aantal: op een smal scherm één kaart per rij
+}
+/** Voorrang voor de foto's bovenaan een overzicht: niet uitstellen, en de eerste twee vóór de rest ophalen. */
+export const eersteFotos = (i, aantal) => (i < aantal ? { loading: 'eager', ...(i < 2 ? { fetchpriority: 'high' } : {}) } : { loading: 'lazy' });
+
 /**
  * img-attributen voor een foto in een vlak van `px` breed: src en, voor eigen bestanden, srcSet en sizes met
  * varianten tot de eerste die 3x die breedte haalt. sizes: eigen sizes-waarde (standaard `${px}px`).
@@ -121,8 +149,8 @@ export function spotlightHighlights(p, fixed = []) {
   const sizes = sizeRange(p?.sizes);
   if (sizes && (p.sizes || []).length > 1) own.push(tNLt`Maten ${sizes}`);
   if (p?.rating?.count) own.push(tNLt`${String(Math.round(p.rating.average * 10) / 10).replace('.', ',')} van 5 sterren, ${p.rating.count} reviews`);
-  const lastCat = String(p?.category || '').split('>').map((x) => x.trim()).filter(Boolean).pop();
-  if (lastCat && own.length < 2) own.push(lastCat);
+  const rubriek = nieuw() ? null : String(p?.category || '').split('>').map((x) => x.trim()).filter(Boolean).pop(); // in de nieuwe vorm staat die al boven de titel
+  if (rubriek && own.length < 2) own.push(rubriek);
   const extra = (Array.isArray(fixed) ? fixed : []).filter(Boolean);
   return [...own.slice(0, Math.max(1, 4 - extra.length)), ...extra].slice(0, 4);
 }
@@ -157,3 +185,6 @@ export function brandStats(facets, top = 4) {
 }
 /** Getal met punten: 14250 → "14.250". */
 export const fmtCount = (n) => Number(n || 0).toLocaleString(shopLocale());
+
+/** Aantal producten in woorden, ook bij één. */
+export const aantalProducten = (n, tekst = fmtCount(n)) => (n === 1 ? tNL("1 product") : tNLt`${tekst} producten`);

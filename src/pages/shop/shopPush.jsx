@@ -1,4 +1,4 @@
-// Pushmeldingen van de winkel in deze browser (backend widgets/notify.js, service worker public/shop-push-sw.js).
+// Pushmeldingen van de winkel in deze browser (service worker public/shop-push-sw.js).
 // Aanzetten kan alleen na een klik van de klant: pas dan vraagt de browser om toestemming en registreren we de
 // service worker, met de winkel als scope. Het push_token dat de server teruggeeft staat alleen in deze browser
 // (localStorage) en is nodig om af te melden of een alarm te koppelen. Uitzetten: abonnement weg, ook op de server.
@@ -8,7 +8,8 @@
 import React, { useEffect, useState } from 'react';
 import { tNL } from '../../i18n/tNL';
 import { BASE_PATH } from '../../config.js';
-import { Err, ghost, btn, SUB, LINE, OK, shopSlug } from './checkout/ui';
+import { Err, ghost, btn, SUB, LIJN, OK, shopSlug } from './checkout/ui';
+import { nieuw } from './front/vorm'; // vorige of nieuwe vorm van de winkel
 
 const KEY = (slug) => `nimbi-shop-push:${slug || 'winkel'}`;
 const store = {
@@ -112,9 +113,9 @@ export function PushSettings({ api, token }) {
   const changed = [...want].sort().join() !== [...(cur.topics || [])].sort().join();
   return (
     <section style={{ marginTop: 24 }}>
-      <h2 style={{ fontSize: 18 }}>{tNL('Meldingen in deze browser')}</h2>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL('Meldingen in deze browser')}</h2>
       {offered.map((t) => (
-        <label key={t} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 0', borderBottom: `1px solid ${LINE}`, fontSize: 14, cursor: 'pointer' }}>
+        <label key={t} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 0', borderBottom: LIJN, fontSize: 14, cursor: 'pointer' }}>
           <input type="checkbox" checked={want.includes(t)} onChange={() => toggle(t)} style={{ marginTop: 3 }} />
           <span>{tNL(TOPIC_LABELS[t][0])}<span style={{ display: 'block', fontSize: 12, color: SUB }}>{tNL(TOPIC_LABELS[t][1])}</span></span>
         </label>

@@ -16,17 +16,19 @@ import { StoreAvailability } from '../omni/OmniStorefront';
 import { ProductQuestionLink } from '../service/ShopService';
 import { CmsBlocks } from './CmsViews';
 import { ShopLook } from './proKit';
+import { toonPrijs } from './geld';
 import { ProIcon } from './ProIcons';
 import { shownAttributes, attrLabel, attrValue } from './ProProduct';
 import { merchantHidden } from '../merchantVisibility';
-import { tShop } from './shopTexts';
+import { tShop, winkelWoord } from './shopTexts';
 import { deliveryText as estimateText, returnCheckText } from '../levering';
-import { productAlt } from '../legal/a11y';
+import { productAlt, useSchuifFocus } from '../legal/a11y';
 import { ReportLink } from '../legal/LegalPages';
 import UgcGallery from './UgcGallery';
 import ProductSafety from './ProductSafety';
 import { BTY_KEYS, attrGet, attrHref, beautyFacts, imgAttrs, inciInfo, metaLine, otherAttributes, parseVolume, salePct, splitIngredients, unitPrice, unitPriceText, usageSteps } from './beautyKit';
 import { FitsRoutine } from './BeautyRoutine';
+import { nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const enc = encodeURIComponent;
 const cap = (s) => { const t = String(s || '').trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
@@ -43,7 +45,7 @@ function Shades({ shades, dotOf }) {
           const dot = dotOf(x.color || x.name);
           const label = x.out ? tNLt`${cap(x.name)}, uitverkocht` : cap(x.name);
           return dot
-            ? <button key={x.key} type="button" className="shop-bty-shade" style={{ background: dot }} aria-pressed={x.on} aria-label={label} data-out={x.out ? '1' : '0'} onClick={x.pick} />
+            ? <button key={x.key} type="button" className="shop-bty-shade" data-kleur="" style={{ background: dot }} aria-pressed={x.on} aria-label={label} data-out={x.out ? '1' : '0'} onClick={x.pick} />
             : <button key={x.key} type="button" className="shop-bty-shade shop-bty-shade--text" aria-pressed={x.on} data-out={x.out ? '1' : '0'} onClick={x.pick}>{cap(x.name)}</button>;
         })}
       </div>
@@ -72,8 +74,8 @@ export function BeautyProductView(props) {
   const images = (Array.isArray(props.images) ? props.images : (p.images || [])).slice(0, 7);
   const lead = images[img] || images[0];
   const ordered = lead ? [lead, ...images.filter((u) => u !== lead)] : images;
-  const price = variant?.price ?? base?.price;
-  const list = variant ? variant.list_price : base?.list_price;
+  const galerij = useSchuifFocus(ordered.length);
+  const { price, list, from } = toonPrijs(sizeVariants, variant, base); // nog niets gekozen en de prijzen verschillen: "vanaf"
   const pct = salePct(price, list);
   const attrs = p.attributes || {};
   // Tinten: kleurvarianten (elk een eigen tint), of varianten die alleen in kleur verschillen.
@@ -126,7 +128,7 @@ export function BeautyProductView(props) {
       </nav>
       <div className="shop-bty-pdp">
         <div style={{ minWidth: 0 }}>
-          <div className="shop-bty-gallery" data-n={Math.min(ordered.length, 3)} data-even={ordered.length >= 4 && ordered.length % 2 === 0 ? '1' : '0'}>
+          <div ref={galerij} role="group" aria-label={tNL("Foto's")} className="shop-bty-gallery" data-n={Math.min(ordered.length, 3)} data-even={ordered.length >= 4 && ordered.length % 2 === 0 ? '1' : '0'}>
             {ordered.map((u, i) => (
               <figure key={u}><img loading={i < 2 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} width="800" height="1000" decoding="async" {...imgAttrs(u, '(max-width:900px) 88vw, 60vw')} alt={i === 0 ? (p.image_alt?.[u] || productAlt(p, colorways.find((c) => c.key === props.colorway)?.label || null)) : (p.image_alt?.[u] || '')} /></figure>
             ))}
@@ -141,7 +143,7 @@ export function BeautyProductView(props) {
           </div>
           <div>
             <div className="shop-bty-price">
-              <b data-sale={pct ? '1' : '0'}>{eur(price)}</b>
+              <b data-sale={pct ? '1' : '0'}>{nieuw() && (from && <small className="shop-vanaf">{tNL("vanaf")} </small>)}{eur(price)}</b>
               {pct > 0 && <s><span className="shop-sr-only">{tNL("Oude prijs")} </span>{eur(list)}</s>}
               {pct > 0 && <em>−{pct}%</em>}
             </div>
@@ -181,7 +183,7 @@ export function BeautyProductView(props) {
                 {Array.from({ length: maxQty }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
               </select>
               <button type="button" className="shop-bty-add" onClick={add} disabled={soldOut} style={soldOut ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}>
-                {soldOut ? tNL("Uitverkocht") : tNL("In winkelwagen")}{!soldOut && price != null && <span className="shop-bty-add-price">{eur(Number(price) * qty)}</span>}
+                {soldOut ? tNL("Uitverkocht") : winkelWoord("In winkelwagen")}{!soldOut && price != null && <span className="shop-bty-add-price">{eur(Number(price) * qty)}</span>}
               </button>
               {wish && <button type="button" className="shop-bty-wish" aria-pressed={wish.refs.includes(p.ref)} aria-label={wish.refs.includes(p.ref) ? tNL("Op je verlanglijst") : tNL("Op verlanglijst")}
                 onClick={() => wish.toggle(p.ref)}><ProIcon name="heart" /></button>}
@@ -250,7 +252,7 @@ export function BeautyProductView(props) {
       {barOn && !soldOut && (
         <div className="shop-bty-stickybuy">
           <div><span className="shop-bty-stickybuy-name">{p.title}{chosenSize ? `, ${chosenSize}` : ''}</span><b>{eur(Number(price) * qty)}</b></div>
-          <button type="button" className="shop-bty-add" onClick={add}>{tNL("In winkelwagen")}</button>
+          <button type="button" className="shop-bty-add" onClick={add}>{winkelWoord("In winkelwagen")}</button>
         </div>
       )}
       <div className="shop-bty-more">

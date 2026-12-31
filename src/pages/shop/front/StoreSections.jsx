@@ -3,22 +3,29 @@
 // zonder geüpload beeld een productfoto uit de catalogus. Tekst van de winkelier als tekst (React escapet),
 // links alleen via ThemeLink/linkHref, beelden alleen https of /api/files (safeImg).
 
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { tNL } from '../../../i18n/tNL';
 import { ThemeLink } from './ShopChrome';
 import { safeImg, linkHref, PRODUCT_IMG } from './themeKit';
-import { useAutoImage, useSourceProducts, sourceLink, linkSource, useTopBrands, useTopCategories, useBrandPages, brandLink, useBlogPosts, firstImage } from './storeData';
+import { ShopLook, thumbImg } from './proKit';
+import { productPath } from '../productPath';
+import { useAutoImage, useSourceProducts, useRijProducten, sourceLink, linkSource, useTopBrands, useTopCategories, useBrandPages, brandLink, useBlogPosts, firstImage } from './storeData';
 import { BlogCard } from './BlogCard';
+import { fotoSoort } from './fotoSoort';
+import { ProIcon } from './ProIcons';
+import { EenProduct } from '../ShopWidgets';
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
+import { Vanaf } from './geld';
 
-const wrap = { maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto 48px', padding: '0 16px' };
+const wrap = { maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto 48px', padding: '0 var(--v-rand, 16px)' };
 const tileImg = (ratio) => ({ aspectRatio: ratio, width: '100%', height: 'auto' });
 
 /** Kop van een sectie met rechts een link ("Shop alles →"). */
 export function SectionHead({ id, title, link, linkLabel, root, go }) {
   if (!title && !link) return null;
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, margin: '0 0 16px' }}>
-      {title ? <h2 id={id} className="shop-title" style={{ fontSize: 22, margin: 0 }}>{title}</h2> : <span />}
+    <div className={nieuw() ? "shop-sectiekop" : undefined} style={nieuw() ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, margin: '0 0 16px' }}>
+      {title ? <h2 id={id} className="shop-title" style={kies({ fontSize: 22, margin: 0 }, { margin: 0 })}>{title}</h2> : <span />}
       {link && linkHref(link) && <ThemeLink link={link} root={root} go={go} className="shop-link-arrow">{linkLabel || tNL("Shop alles")}</ThemeLink>}
     </div>
   );
@@ -27,17 +34,17 @@ export function SectionHead({ id, title, link, linkLabel, root, go }) {
 // ── Categorietegels ──────────────────────────────────────────────────────────
 function CategoryTile({ api, tile, root, go, ratio, overlay }) {
   const own = safeImg(tile.image);
-  const auto = useAutoImage(api, linkSource(tile.link), !own);
+  const auto = useAutoImage(api, linkSource(tile.link), !own, kies(0, 1)); // de tweede foto: de eerste staat vaak al bij de merken
   const img = own || auto;
   return (
     <ThemeLink link={tile.link} root={root} go={go} className="shop-tile">
       <div style={{ overflow: 'hidden', background: 'var(--shop-surface, #fafafa)', ...tileImg(ratio) }}>
-        {img && <img className="shop-tile-img" src={img} alt={own ? (tile.image_alt || '') : ''} loading="lazy" style={{ width: '100%', height: '100%' }} />}
+        {img && <img onLoad={nieuw() ? fotoSoort : undefined} className={kies("shop-tile-img", own ? 'shop-tile-img' : 'shop-tile-img shop-tile-pack')} src={img} alt={own ? (tile.image_alt || '') : ''} loading="lazy" style={{ width: '100%', height: '100%' }} />}
       </div>
       {overlay ? (
-        <span className="shop-tile-label shop-title" style={{ position: 'absolute', left: 12, bottom: 12, background: 'var(--shop-bg, #fff)', color: 'var(--shop-text, #111)', padding: '8px 14px', fontSize: 15 }}>{tile.label}</span>
+        <span className="shop-tile-label shop-title" style={{ position: 'absolute', left: 12, bottom: 12, background: 'var(--shop-bg, #fff)', color: 'var(--shop-text, #111)', padding: kies('8px 14px', '10px 16px'), fontSize: kies(15, 17) }}>{tile.label}</span>
       ) : (
-        <span className="shop-tile-label shop-title" style={{ display: 'block', padding: '10px 0 0', fontSize: 16 }}>{tile.label}</span>
+        <span className="shop-tile-label shop-title" style={(nieuw() ? { display: 'block', padding: '12px 0 0', fontSize: 'var(--v-tegel, clamp(17px, 1.5vw, 21px))', fontWeight: 'var(--v-tegel-dik, 700)' } : { display: 'block', padding: '10px 0 0', fontSize: 16 })}>{tile.label}</span>
       )}
     </ThemeLink>
   );
@@ -59,6 +66,19 @@ export function CategoryTiles({ api, s, root, go }) {
   );
 }
 
+/** Onderaan de homepage (nieuwe vorm): alle producten en de hoofdcategorieën als gewone links op een regel. */
+export function Afdelingen({ api, root, go }) {
+  const cats = useTopCategories(api, 8);
+  return (
+    <nav className="shop-afdelingen" aria-label={tNL("Categorieën")}>
+      <ul>
+        <li><ThemeLink link={{ type: 'all' }} root={root} go={go}>{tNL("Alle producten")}</ThemeLink></li>
+        {cats.length > 1 && cats.map((c) => <li key={c.path}><ThemeLink link={{ type: 'category', value: c.path }} root={root} go={go}>{c.name}</ThemeLink></li>)}
+      </ul>
+    </nav>
+  );
+}
+
 // ── Merktegels ───────────────────────────────────────────────────────────────
 function BrandTile({ api, brand, pages, root, go, showName = true, compact = false }) {
   const own = safeImg(brand.image);
@@ -67,9 +87,9 @@ function BrandTile({ api, brand, pages, root, go, showName = true, compact = fal
   return (
     <ThemeLink link={brandLink(brand.name, pages)} root={root} go={go} className="shop-tile">
       <div style={{ overflow: 'hidden', background: 'var(--shop-surface, #fafafa)', ...tileImg(compact ? '4 / 3' : '1 / 1') }}>
-        {img && <img className="shop-tile-img" src={img} alt={own ? (brand.image_alt || '') : ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: own ? 'contain' : 'cover' }} />}
+        {img && <img className={kies("shop-tile-img", own ? 'shop-tile-img' : 'shop-tile-img shop-tile-pack')} src={img} alt={own ? (brand.image_alt || '') : ''} loading="lazy" style={(nieuw() ? { width: '100%', height: '100%', ...(own ? { objectFit: 'contain' } : {}) } : { width: '100%', height: '100%', objectFit: own ? 'contain' : 'cover' })} />}
       </div>
-      {showName ? <span className="shop-tile-label" style={{ display: 'block', padding: '8px 0 0', fontSize: 14, fontWeight: 700, textAlign: 'center' }}>{brand.name}</span>
+      {showName ? <span className="shop-tile-label" style={(nieuw() ? { display: 'block', padding: '10px 0 0', fontSize: 15, fontWeight: 600 } : { display: 'block', padding: '8px 0 0', fontSize: 14, fontWeight: 700, textAlign: 'center' })}>{brand.name}</span>
         : <span className="shop-sr-only">{brand.name}</span>}
     </ThemeLink>
   );
@@ -104,10 +124,10 @@ function PromoText({ s, root, go, color, first, center }) {
   const H = first ? 'h1' : 'h2';
   const label = s.button_label || (s.link ? tNL("Shop nu") : null);
   return (
-    <div style={{ color, textAlign: center ? 'center' : 'left', maxWidth: 560, margin: center ? '0 auto' : 0 }}>
-      {s.eyebrow && <div className="shop-title" style={{ fontSize: 14, letterSpacing: '.12em', textTransform: 'uppercase', margin: '0 0 10px' }}>{s.eyebrow}</div>}
-      {s.title && <H className="shop-title" style={{ fontSize: 'clamp(28px, 4.4vw, 46px)', lineHeight: 1.08, margin: '0 0 14px' }}>{s.title}</H>}
-      {s.text && <p style={{ fontSize: 17, lineHeight: 1.5, margin: '0 0 20px' }}>{s.text}</p>}
+    <div className={nieuw() ? "shop-promo-tekst" : undefined} style={(nieuw() ? { color } : { color, textAlign: center ? 'center' : 'left', maxWidth: 560, margin: center ? '0 auto' : 0 })}>
+      {s.eyebrow && <div style={(nieuw() ? { fontSize: 16, fontWeight: 600, margin: '0 0 14px' } : { fontSize: 14, letterSpacing: '.12em', textTransform: 'uppercase', margin: '0 0 10px' })} className={nieuw() ? undefined : "shop-title"}>{s.eyebrow}</div>}
+      {s.title && <H className={kies("shop-title", "shop-kop")} style={(nieuw() ? { margin: '0 0 18px' } : { fontSize: 'clamp(28px, 4.4vw, 46px)', lineHeight: 1.08, margin: '0 0 14px' })}>{s.title}</H>}
+      {s.text && <p style={(nieuw() ? { fontSize: 17, lineHeight: 1.5, margin: '0 0 26px', maxWidth: '46ch' } : { fontSize: 17, lineHeight: 1.5, margin: '0 0 20px' })}>{s.text}</p>}
       {label && linkHref(s.link) && <ThemeLink link={s.link} root={root} go={go} className="shop-btn">{label}</ThemeLink>}
     </div>
   );
@@ -116,7 +136,7 @@ function BrandStrip({ api, names, root, go }) {
   const pages = useBrandPages(api, names.length > 0);
   if (!names.length) return null;
   return (
-    <ul aria-label={tNL("Merken in deze actie")} className="shop-tiles" style={{ '--tiles': names.length, listStyle: 'none', padding: 0, margin: '12px 0 0' }}>
+    <ul aria-label={tNL("Merken in deze actie")} className={kies("shop-tiles", "shop-tiles shop-merkstrook")} style={{ '--tiles': names.length, listStyle: 'none', padding: 0, margin: '12px 0 0' }}>
       {names.map((n) => <li key={n}><BrandTile api={api} brand={{ name: n }} pages={pages} root={root} go={go} compact /></li>)}
     </ul>
   );
@@ -131,18 +151,46 @@ function Collage({ api, source }) {
     </div>
   );
 }
+/**
+ * De andere helft van het campagneblok zonder eigen foto: één product uit de actie, helemaal in beeld, met zijn prijskaart.
+ * In de stijl Standaard zijn het er drie, het liefst van drie merken: één groot en twee ernaast.
+ */
+function Uitstalling({ api, source, root, go, first }) {
+  const { money, theme } = useContext(ShopLook);
+  const [products, klaar] = useSourceProducts(api, source, 9);
+  const kan = products.filter((x) => safeImg(x?.image) && x.in_stock !== false);
+  const merken = kan.filter((x, i) => x.brand && kan.findIndex((y) => y.brand === x.brand) === i);
+  const drie = [...new Set([...merken, ...kan])].slice(0, 3);
+  if (theme?.layout?.header === 'classic' && (!klaar || drie.length === 3)) return <div className="shop-etalage">{drie.map((x) => <Uitgestald key={x.ref} p={x} root={root} go={go} money={money} first={first} />)}</div>;
+  const p = kan[0];
+  if (!p) return klaar ? <span className="shop-uitstal-leeg" /> : <span className="shop-uitstal" />; // geen foto's: een laag vlak met alleen de tekst
+  return <Uitgestald p={p} root={root} go={go} money={money} first={first} />;
+}
+function Uitgestald({ p, root, go, money, first }) {
+  const to = productPath(p);
+  return (
+    <a className="shop-uitstal" href={`${root}${to}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(to); }}>
+      <img alt="" decoding="async" loading={first ? 'eager' : 'lazy'} {...thumbImg(p.image, 640)} />
+      <span className="shop-uitstal-naam">{p.brand && <b>{p.brand}</b>}<span>{p.title}</span></span>
+      <span className="shop-wcard-prijs">{p.list_price ? <s>{money(p.list_price)}</s> : null}<Vanaf p={p} />{money(p.price)}</span>
+    </a>
+  );
+}
 export function PromoBanner({ api, s, root, go, first = false }) {
+  const look = useContext(ShopLook);
   const img = safeImg(s.image);
   const bg = /^#[0-9a-f]{6}$/i.test(s.background || '') ? s.background : '#faf5ee';
   const ink = inkOn(bg);
   const brands = (s.brands || []).filter(Boolean).slice(0, 3);
-  if (s.variant === 'split') {
+  const los = nieuw() && look.theme?.layout?.header === 'classic' && bg.toLowerCase() === '#ffffff'; // stijl Standaard: wit staat los op de pagina, zonder vlak
+  // Twee helften: tekst en beeld. Ook een blok over de volle breedte zonder eigen foto, anders blijft twee derde leeg.
+  if (kies(s.variant === 'split', s.variant === 'split' || !img)) {
     return (
       <section style={wrap} aria-label={s.title || s.eyebrow || tNL("Actie")}>
-        <div className="shop-promo" style={{ background: bg }}>
-          <div style={{ padding: 'clamp(24px, 5vw, 56px)', display: 'flex', alignItems: 'center' }}><PromoText s={s} root={root} go={go} color={ink} first={first} /></div>
+        <div className="shop-promo" data-los={los ? '1' : undefined} style={los ? undefined : { background: bg }}>
+          <div className={nieuw() ? "shop-promo-in" : undefined} style={nieuw() ? undefined : { padding: 'clamp(24px, 5vw, 56px)', display: 'flex', alignItems: 'center' }}><PromoText s={s} root={root} go={go} color={los ? undefined : ink} first={first} /></div>
           {img ? <img src={img} alt={s.image_alt || ''} loading={first ? 'eager' : 'lazy'} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', minHeight: 300 }} />
-            : <div style={{ display: 'flex', alignItems: 'center' }}><Collage api={api} source={s.source || { type: 'list', value: 'new' }} /></div>}
+            : (nieuw() ? <Uitstalling api={api} source={s.source || linkSource(s.link) || { type: 'list', value: /sale=1/.test(s.link?.value || '') ? 'sale' : 'new' }} root={root} go={go} first={first} /> : <div style={{ display: 'flex', alignItems: 'center' }}><Collage api={api} source={s.source || { type: 'list', value: 'new' }} /></div>)}
         </div>
         <BrandStrip api={api} names={brands} root={root} go={go} />
       </section>
@@ -150,10 +198,9 @@ export function PromoBanner({ api, s, root, go, first = false }) {
   }
   return (
     <section style={wrap} aria-label={s.title || s.eyebrow || tNL("Actie")}>
-      <div className="shop-promo-full" style={{ background: img ? '#111' : bg }}>
-        {img && <img src={img} alt={s.image_alt || ''} loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
-        {img && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,0) 70%)' }} />}
-        <div style={{ position: 'relative', width: '100%', padding: 'clamp(24px, 5vw, 64px)' }}><PromoText s={s} root={root} go={go} color={img ? '#ffffff' : ink} first={first} center={!img} /></div>
+      <div className="shop-promo-full" style={{ background: kies(img ? '#111' : bg, '#111') }}>
+        {nieuw() ? <><img className="shop-promo-beeld" src={img} alt={s.image_alt || ''} loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /><div aria-hidden="true" className="shop-promo-waas" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(0,0,0,.66), rgba(0,0,0,.5) 35%, rgba(0,0,0,0) 72%)' }} /></> : <>{img && <img src={img} alt={s.image_alt || ''} loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}{img && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,0) 70%)' }} />}</>}
+        <div className={kies(undefined, 'shop-promo-over')} style={{ position: 'relative', width: '100%', padding: 'clamp(24px, 5vw, 64px)' }}><PromoText s={s} root={root} go={go} color={kies(img ? '#ffffff' : ink, "#ffffff")} first={first} center={!img} /></div>
       </div>
       <BrandStrip api={api} names={brands} root={root} go={go} />
     </section>
@@ -174,16 +221,17 @@ function sourceTitle(src) {
  * dan pijltjes links/rechts, Home en End. Op een telefoon swipen. De kaarten zijn de gewone productkaarten.
  */
 export function ProductCarousel({ api, s, root, go, ProductGrid }) {
-  const [products, ready] = useSourceProducts(api, s.source, Math.max(4, Math.min(24, Number(s.limit) || 12)));
+  const [products, ready, aangevuld] = useRijProducten(api, s.source, Math.max(4, Math.min(24, Number(s.limit) || 12)));
   const id = useId();
   const track = useRef(null);
   const [edge, setEdge] = useState({ start: true, end: false });
-  const scroller = () => track.current?.firstElementChild || null;
+  const een = nieuw() && products.length === 1; // één product schuift niet: dat krijgt een eigen opmaak
+  const scroller = useCallback(() => (een ? null : track.current?.firstElementChild || null), [een]);
   const update = useCallback(() => {
     const el = scroller();
     if (!el) return;
     setEdge({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
-  }, []);
+  }, [scroller]);
   useEffect(() => {
     const el = scroller();
     if (!el) return undefined;
@@ -196,7 +244,7 @@ export function ProductCarousel({ api, s, root, go, ProductGrid }) {
     el.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => { el.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
-  }, [products.length, id, update]);
+  }, [products.length, id, update, scroller]);
   const page = (dir) => { const el = scroller(); if (el) el.scrollBy({ left: dir * Math.max(200, el.clientWidth * 0.9), behavior: 'smooth' }); };
   const onKey = (e) => {
     const el = scroller();
@@ -207,20 +255,20 @@ export function ProductCarousel({ api, s, root, go, ProductGrid }) {
     else if (e.key === 'End') { e.preventDefault(); el.scrollTo({ left: el.scrollWidth }); }
   };
   if (ready && !products.length) return null;
-  const title = s.title || sourceTitle(s.source);
-  const more = s.show_link !== false ? (s.link || sourceLink(s.source)) : null;
+  const title = aangevuld ? tNL("Uitgelicht") : s.title || sourceTitle(s.source);
+  const more = s.show_link !== false ? (aangevuld ? { type: 'all' } : s.link || sourceLink(s.source)) : null;
   return (
-    <section style={wrap} aria-labelledby={title ? `${id}-h` : undefined} aria-label={title ? undefined : tNL("Producten")}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ flex: 1, minWidth: 0 }}><SectionHead id={`${id}-h`} title={title} link={more} linkLabel={s.link_label} root={root} go={go} /></div>
-        <div className="shop-desktop-only" style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
-          <button type="button" className="shop-carousel-btn" aria-controls={`${id}-track`} aria-label={tNL("Vorige producten")} disabled={edge.start} onClick={() => page(-1)}>‹</button>
-          <button type="button" className="shop-carousel-btn" aria-controls={`${id}-track`} aria-label={tNL("Volgende producten")} disabled={edge.end} onClick={() => page(1)}>›</button>
+    <section style={wrap} className={nieuw() ? ready && products.length < 3 ? `shop-carousel shop-carousel--weinig shop-carousel--${products.length}` : 'shop-carousel' : undefined} aria-labelledby={title ? `${id}-h` : undefined} aria-label={title ? undefined : tNL("Producten")}>
+      <div className={nieuw() ? "shop-carousel-kop" : undefined} style={nieuw() ? undefined : { display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0 }}><SectionHead id={`${id}-h`} title={title} link={more} linkLabel={aangevuld ? null : s.link_label} root={root} go={go} /></div>
+        <div className="shop-desktop-only" style={kies({ display: 'flex', gap: 6, marginBottom: 16 }, { display: 'flex', gap: 6 })}>
+          <button type="button" className="shop-carousel-btn" aria-controls={`${id}-track`} aria-label={tNL("Vorige producten")} disabled={edge.start} onClick={() => page(-1)}>{nieuw() ? <ProIcon name="left" size={18} /> : "‹"}</button>
+          <button type="button" className="shop-carousel-btn" aria-controls={`${id}-track`} aria-label={tNL("Volgende producten")} disabled={edge.end} onClick={() => page(1)}>{nieuw() ? <ProIcon name="right" size={18} /> : "›"}</button>
         </div>
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- de toetsen horen bij de scrollbare rij erin (tabindex 0) */}
       <div ref={track} className="shop-carousel-track" onKeyDown={onKey}>
-        <ProductGrid items={products} go={go} />
+        {een ? <EenProduct p={products[0]} go={go} /> : <ProductGrid items={products} go={go} rij />}
       </div>
     </section>
   );

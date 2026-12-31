@@ -1,10 +1,11 @@
-// Account-extra's (F8): inloggen met een eenmalige code per mail (naast het wachtwoord) en het
+// Account-extra's: inloggen met een eenmalige code per mail (naast het wachtwoord) en het
 // adresboek (meerdere adressen, standaard bezorg- en factuuradres).
 
 import React, { useEffect, useState } from 'react';
 import { tNL } from '../../../i18n/tNL';
-import { SUB, LINE, OK, btn, ghost, input, linkBtn, Err, Field, FormErrors } from './ui';
+import { SUB, OK, btn, ghost, input, linkBtn, card, Err, Field, FormErrors, LIJN } from './ui';
 import AddressFields from './AddressFields';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 /** Inloggen met code: e-mailadres → code (6 cijfers) → ingelogd (setToken). */
 export function CodeLogin({ api, setToken, onCancel }) {
@@ -64,19 +65,19 @@ export function AddressBook({ api, token, lookup = false }) {
   const submit = (e) => { e.preventDefault(); const next = [...list]; if (edit === 'new') next.push(form); else next[edit] = { ...next[edit], ...form }; save(next); };
   const setDefault = (i, kind) => save(list.map((a, k) => ({ ...a, [kind]: k === i })));
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const g2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 };
+  const g2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }; // vorige vorm
   return (
-    <div style={{ marginTop: 24 }}>
-      <h2 style={{ fontSize: 18 }}>{tNL("Adresboek")}</h2>
+    <div className={nieuw() ? "shop-deel" : undefined} style={nieuw() ? undefined : { marginTop: 24 }}>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Adresboek")}</h2>
       {list.length === 0 && <p style={{ fontSize: 14, color: SUB }}>{tNL("Nog geen adressen. Bewaar een adres om sneller af te rekenen.")}</p>}
       {list.map((a, i) => (
-        <div key={a.id || i} style={{ borderTop: `1px solid ${LINE}`, padding: '10px 0', fontSize: 14, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <div style={{ flex: '1 1 220px' }}>
-            {a.label && <b>{a.label} · </b>}{[a.firstName, a.lastName].filter(Boolean).join(' ')}{a.company ? `, ${a.company}` : ''}<br />
-            {[a.street, a.houseNr, a.houseNrExt].filter(Boolean).join(' ')}, {a.postcode} {a.city} · {a.country}
-            <div style={{ fontSize: 12, color: SUB }}>{[a.default_shipping ? tNL("Standaard bezorgadres") : null, a.default_billing ? tNL("Standaard factuuradres") : null].filter(Boolean).join(' · ')}</div>
+        <div key={a.id || i} className={nieuw() ? "shop-regel" : undefined} style={(nieuw() ? { gridTemplateColumns: 'minmax(0, 1fr)' } : { borderTop: LIJN, padding: '10px 0', fontSize: 14, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' })}>
+          <div style={nieuw() ? undefined : { flex: '1 1 220px' }}>
+            {a.label && (nieuw() ? <><b>{a.label}</b><br /></> : <b>{a.label} · </b>)}{[a.firstName, a.lastName].filter(Boolean).join(' ')}{a.company ? `, ${a.company}` : ''}<br />
+            {[a.street, a.houseNr, a.houseNrExt].filter(Boolean).join(' ')}, {a.postcode} {a.city}{nieuw() ? ", " : " · "}{a.country}
+            <div className={nieuw() ? "shop-klein" : undefined} style={nieuw() ? undefined : { fontSize: 12, color: SUB }}>{[a.default_shipping ? tNL("Standaard bezorgadres") : null, a.default_billing ? tNL("Standaard factuuradres") : null].filter(Boolean).join(kies(' · ', ', '))}</div>
           </div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div className={nieuw() ? "shop-regel-knoppen" : undefined} style={nieuw() ? undefined : { display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {!a.default_shipping && <button type="button" style={ghost} onClick={() => setDefault(i, 'default_shipping')}>{tNL("Standaard bezorgen")}</button>}
             {!a.default_billing && <button type="button" style={ghost} onClick={() => setDefault(i, 'default_billing')}>{tNL("Standaard factuur")}</button>}
             <button type="button" style={ghost} onClick={() => { setForm({ ...EMPTY, ...a }); setEdit(i); }}>{tNL("Wijzigen")}</button>
@@ -84,11 +85,11 @@ export function AddressBook({ api, token, lookup = false }) {
           </div>
         </div>
       ))}
-      {edit === null && list.length < 10 && <button type="button" style={{ ...ghost, marginTop: 8 }} onClick={() => { setForm(EMPTY); setEdit('new'); }}>{tNL("Adres toevoegen")}</button>}
+      {edit === null && list.length < 10 && <button type="button" style={{ ...ghost, marginTop: kies(8, 18) }} onClick={() => { setForm(EMPTY); setEdit('new'); }}>{tNL("Adres toevoegen")}</button>}
       {edit !== null && (
-        <form onSubmit={submit} style={{ border: `1px solid ${LINE}`, padding: 14, marginTop: 10, maxWidth: 560 }}>
+        <form onSubmit={submit} style={(nieuw() ? { ...card, marginTop: 20 } : { border: LIJN, padding: 14, marginTop: 10, maxWidth: 560 })}>
           <Field name={tNL("Naam van het adres, bijv. Thuis")}><input style={input} value={form.label || ''} onChange={set('label')} maxLength={40} /></Field>
-          <div style={g2}>
+          <div className={nieuw() ? "shop-veldrij" : undefined} style={nieuw() ? undefined : g2}>
             <Field name={tNL("Voornaam")}><input style={input} value={form.firstName || ''} onChange={set('firstName')} /></Field>
             <Field name={tNL("Achternaam")}><input style={input} required value={form.lastName || ''} onChange={set('lastName')} /></Field>
           </div>

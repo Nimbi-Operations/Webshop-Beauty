@@ -1,6 +1,6 @@
 // Productveiligheid (EU-verordening 2023/988, GPSR) op de productpagina: fabrikant, verantwoordelijke persoon in de EU,
 // waarschuwingen, leeftijd en documenten. Inklapbaar (<details>), alleen wat er is; zonder gegevens niets.
-// Gegevens: p.safety uit GET /products/:ref (backend productsafety/service.js storefrontSafety).
+// Gegevens: p.safety uit GET /products/:ref.
 
 import React from 'react';
 import { tNL } from '../../../i18n/tNL';

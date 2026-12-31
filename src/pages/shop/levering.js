@@ -1,9 +1,10 @@
 // Verwachte levering en retourtermijn in de winkel: teksten uit de losse velden van de server
-// (backend shipping/levertijd.js en marketplace/returnRules.js), vertaald met tNL.
+//, vertaald met tNL.
 //   Voor 16:00 besteld, morgen in huis · Bezorgd op do 10 dec · Bezorgd tussen do 10 en ma 14 dec
 // kind 'text': de eigen tekst van de leverancier (geen datums bekend), zoals hij is.
 
 import { tNL, tNLt, datumLocale } from '../../i18n/tNL';
+import { euro } from './front/geld';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const fmt = (iso, opts) => {
@@ -33,6 +34,29 @@ export function deliveryText(e) {
 export function partDeliveries(parts = []) {
   return (parts || []).map((p, i) => ({ key: p.merchant?.slug || p.merchant?.name || i, name: p.merchant?.name || null, text: deliveryText(p.delivery) }))
     .filter((x) => x.text);
+}
+
+/**
+ * Verzendkosten en levering van een offerte (quote.parts), per verkoper. Zendingen van dezelfde verkoper tellen samen en een
+ * levering die overal gelijk is, staat er één keer. verborgen: de winkel noemt geen verkopers.
+ *   { kosten: [{ key, naam, bedrag }], levering: [tekst] }
+ */
+export function zendingen(parts = [], { verborgen = false } = {}) {
+  const groepen = new Map();
+  for (const p of parts || []) {
+    const naam = verborgen ? '' : p.merchant?.name || '';
+    if (!groepen.has(naam)) groepen.set(naam, { naam, aantal: 0, bedrag: 0, wijzen: new Set(), teksten: new Set() });
+    const g = groepen.get(naam); const tekst = deliveryText(p.delivery);
+    g.aantal += 1; g.bedrag += Number(p.shipping || 0); g.wijzen.add(p.shipping_name || ''); if (tekst) g.teksten.add(tekst);
+  }
+  const lijst = [...groepen.values()]; const meer = lijst.length > 1;
+  const kosten = lijst.map((g) => {
+    const wijze = (g.wijzen.size === 1 && [...g.wijzen][0]) || tNL("Verzending");
+    return { key: g.naam, bedrag: g.bedrag, naam: [wijze, meer && g.naam, g.aantal > 1 && tNLt`${g.aantal} zendingen`].filter(Boolean).join(', ') };
+  });
+  const teksten = new Set(lijst.flatMap((g) => [...g.teksten]));
+  const levering = teksten.size < 2 || !meer ? [...teksten] : lijst.flatMap((g) => [...g.teksten].map((t) => (g.naam ? `${g.naam}: ${t}` : t)));
+  return { kosten, levering };
 }
 
 /** Bedenktijd voor het vinkje op de productpagina: seizoensregel gaat voor, anders "X dagen bedenktijd". */
@@ -69,7 +93,6 @@ export function withSeasonUsp(items, info) {
   if (i < 0) return [{ icon: 'return', text }, ...list];
   return list.map((x, k) => (k === i ? { ...x, text, detail: undefined } : x));
 }
-const euro = (v) => `€ ${Number(v || 0).toFixed(2).replace('.', ',')}`;
 /**
  * Uitleg retourneren en herroepen (afrekenen, retourpagina): bedenktijd, de regel voor dit land en een
  * seizoensregel die nu geldt. Feitelijk; de zinnen staan vertaald in de woordenlijsten.
@@ -83,7 +106,7 @@ export function returnPolicyLines(info, country = null) {
   const out = [];
   if (days != null) out.push(tNLt`Je hebt ${days} dagen bedenktijd.`);
   if (c?.cost === 'free') out.push(tNL("Retourneren is gratis."));
-  else if (c?.cost === 'fixed') out.push(tNLt`Een retourlabel kost ${euro(c.amount)}.`);
+  else if (c?.cost === 'fixed') out.push(tNLt`Een retourlabel kost ${euro(c.amount || 0)}.`);
   else if (c?.cost === 'customer') out.push(tNL("Je stuurt zelf terug en betaalt de verzending."));
   const s = rp.season;
   if (s?.ordered_from && s?.ordered_until && s?.return_until) {

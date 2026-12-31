@@ -11,6 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { SUB, LINE, OK, ghost, Err, shopSlug } from './ui';
+import { nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 const NAMES = { google: 'Google', facebook: 'Facebook', apple: 'Apple' };
 const bindKey = (slug) => `nimbi-social:${slug}`;
@@ -178,11 +179,11 @@ export function LinkedLogins({ api, token, setToken = null }) {
     try { await startLogin(api, p, { token, link: true }); } catch (x) { setErr(x.message); setBusy(null); }
   };
   return (
-    <section style={{ marginTop: 24 }}>
-      <h2 style={{ fontSize: 18 }}>{tNL("Inloggen met")}</h2>
+    <section className={nieuw() ? "shop-deel" : undefined} style={nieuw() ? undefined : { marginTop: 24 }}>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Inloggen met")}</h2>
       {d.items.map((i) => (
-        <div key={i.provider} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${LINE}`, fontSize: 14 }}>
-          <span><b>{NAMES[i.provider]}</b>{i.email ? <span style={{ color: SUB }}> · {i.email}</span> : null}</span>
+        <div key={i.provider} className={nieuw() ? "shop-regel" : undefined} style={nieuw() ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: `1px solid ${LINE}`, fontSize: 14 }}>
+          <span><b>{NAMES[i.provider]}</b>{i.email ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{i.email}</span> : null}</span>
           <button type="button" style={ghost} disabled={busy === i.provider} onClick={() => unlink(i.provider)}>{tNL("Ontkoppelen")}</button>
         </div>
       ))}

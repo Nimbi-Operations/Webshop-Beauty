@@ -8,7 +8,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
-import { INK, SUB, LINE, OK, btn, ghost, input, linkBtn, eurText, Err, Field } from '../checkout/ui';
+import { INK, SUB, LIJN, LINE, OK, btn, ghost, input, linkBtn, eurText, Err, Field } from '../checkout/ui';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 const CACHE = new Map();
 /** Instellingen van de winkel (één keer per pagina geladen). */
@@ -80,7 +81,7 @@ export function FollowBrandButton({ api, slug, brand, token }) {
   return (
     <div style={{ marginTop: 8 }}>
       {following
-        ? <button type="button" style={ghost} disabled={busy} onClick={unfollow} aria-pressed="true">{tNLt`Je volgt ${brand}`} · {tNL("Niet meer volgen")}</button>
+        ? <button type="button" style={ghost} disabled={busy} onClick={unfollow} aria-pressed="true">{tNLt`Je volgt ${brand}`}{nieuw() ? ", " : " · "}{tNL("Niet meer volgen")}</button>
         : <button type="button" style={ghost} disabled={busy} onClick={() => (token ? follow() : setOpen((o) => !o))} aria-expanded={token ? undefined : open}>{tNLt`Volg ${brand}`}</button>}
       {open && !token && (
         <form onSubmit={follow} style={{ marginTop: 8, maxWidth: 380 }}>
@@ -108,24 +109,24 @@ export function MailPreferences({ api, t = null, token = null, title = true }) {
   const subscribed = p.newsletter === 'confirmed';
   return (
     <section style={{ maxWidth: 560 }}>
-      {title && <h1 style={{ fontSize: 22 }}>{tNL("Mailvoorkeuren")}</h1>}
-      <p style={{ fontSize: 14, color: SUB }}>{p.email}</p>
-      <div style={{ border: `1px solid ${LINE}`, padding: 14, marginBottom: 12 }}>
+      {title && <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 22 }}>{tNL("Mailvoorkeuren")}</h1>}
+      <p style={kies({ fontSize: 14, color: SUB }, { fontSize: 14, color: SUB, margin: '0 0 12px' })}>{p.email}</p>
+      <div style={{ border: LIJN, padding: 14, marginBottom: 12 }}>
         <b style={{ fontSize: 15 }}>{tNL("Nieuwsbrief")}</b>
         <div style={{ fontSize: 14, margin: '6px 0' }}>{subscribed ? tNL("Je bent ingeschreven.") : p.newsletter === 'pending' ? tNL("Bevestig je inschrijving via de mail die we je stuurden.") : tNL("Je bent niet ingeschreven.")}</div>
         {subscribed && <InterestChoice cfg={{ newsletter: { ask_interests: p.available_interests.length > 0, interests: p.available_interests } }} value={p.interests}
           onChange={(interests) => save({ interests })} />}
         {subscribed
-          ? <button type="button" style={linkBtn} disabled={busy} onClick={() => save({ newsletter: 'unsubscribed' }, tNL("Je bent uitgeschreven voor de nieuwsbrief."))}>{tNL("Uitschrijven voor de nieuwsbrief")}</button>
+          ? <button type="button" style={kies(linkBtn, { ...linkBtn, minHeight: 44 })} disabled={busy} onClick={() => save({ newsletter: 'unsubscribed' }, tNL("Je bent uitgeschreven voor de nieuwsbrief."))}>{tNL("Uitschrijven voor de nieuwsbrief")}</button>
           : p.newsletter !== 'pending' && <button type="button" style={ghost} disabled={busy} onClick={() => save({ newsletter: 'subscribed' }, t ? tNL("Je bent ingeschreven.") : tNL("Bevestig je inschrijving via de mail die we je stuurden."))}>{tNL("Inschrijven voor de nieuwsbrief")}</button>}
       </div>
-      <div style={{ border: `1px solid ${LINE}`, padding: 14, marginBottom: 12 }}>
+      <div style={{ border: LIJN, padding: 14, marginBottom: 12 }}>
         <b style={{ fontSize: 15 }}>{tNL("Merken die je volgt")}</b>
         {p.brands.length === 0 && <div style={{ fontSize: 14, color: SUB, marginTop: 6 }}>{tNL("Je volgt nog geen merken.")}</div>}
         {p.brands.map((b) => (
-          <div key={b.brand} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, padding: '6px 0', borderTop: `1px solid ${LINE}` }}>
-            <span>{b.brand}{b.status === 'pending' ? ` · ${tNL("nog niet bevestigd")}` : ''}</span>
-            <button type="button" style={linkBtn} disabled={busy} onClick={() => save({ unfollow: [b.brand] })}>{tNL("Niet meer volgen")}</button>
+          <div key={b.brand} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, padding: '6px 0', borderTop: LIJN }}>
+            <span>{b.brand}{b.status === 'pending' ? kies(` · ${tNL("nog niet bevestigd")}`, `, ${tNL("nog niet bevestigd")}`) : ''}</span>
+            <button type="button" style={kies(linkBtn, { ...linkBtn, minHeight: 44 })} disabled={busy} onClick={() => save({ unfollow: [b.brand] })}>{tNL("Niet meer volgen")}</button>
           </div>
         ))}
       </div>
@@ -140,7 +141,7 @@ export function MailPreferences({ api, t = null, token = null, title = true }) {
 export function GiftProgress({ gift, cfg, onDecline, onRestore }) {
   if (!gift || cfg?.gift?.progress_bar === false) return null;
   const { reached, next, declined = [] } = gift;
-  const box = { border: `1px solid ${LINE}`, padding: '10px 12px', fontSize: 14, margin: '8px 0' };
+  const box = { border: LIJN, padding: '10px 12px', fontSize: 14, margin: '8px 0' };
   return (
     <>
       {reached && (

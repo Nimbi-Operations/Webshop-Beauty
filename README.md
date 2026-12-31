@@ -7,7 +7,8 @@ Storefront API of a shop:
 - REST: `/api/store/<slug>/...`
 - GraphQL: `POST /api/store/<slug>/graphql`
 
-plus `/api/files/...` and `/api/beeld/...` (images, original and resized) and `/api/fonts/...` (theme fonts). It needs no API key:
+plus `/api/files/...`, `/api/beeld/...` and `/api/winkelfoto/...` (images, original and resized) and
+`/api/fonts/...` (theme fonts). It needs no API key:
 the Storefront API is public, and a logged-in customer is identified by a bearer token.
 
 ## Quick start
@@ -33,7 +34,7 @@ Set these in `.env` (or as environment variables when building).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `NIMBI_API_URL` | `https://dev.nimbi.world` | API host. `npm run dev` and `npm run preview` forward `/api/store`, `/api/files`, `/api/beeld` and `/api/fonts` to it. Not included in the build. |
+| `NIMBI_API_URL` | `https://dev.nimbi.world` | API host. `npm run dev` and `npm run preview` forward `/api/store`, `/api/files`, `/api/beeld`, `/api/winkelfoto` and `/api/fonts` to it. Not included in the build. |
 | `VITE_SHOP_SLUG` | `nimbi-beauty` | The shop: `<slug>` in `/api/store/<slug>/...`. Baked into the build. |
 | `VITE_BASE_PATH` | *(empty)* | Path the shop is served under, e.g. `/shop`. Empty = site root. Baked into the build. |
 
@@ -56,6 +57,7 @@ server {
   location ^~ /api/store/ { proxy_pass https://dev.nimbi.world; proxy_set_header Host dev.nimbi.world; proxy_ssl_server_name on; proxy_set_header X-Forwarded-For $remote_addr; }
   location ^~ /api/files/ { proxy_pass https://dev.nimbi.world; proxy_set_header Host dev.nimbi.world; proxy_ssl_server_name on; }
   location ^~ /api/beeld/ { proxy_pass https://dev.nimbi.world; proxy_set_header Host dev.nimbi.world; proxy_ssl_server_name on; }
+  location ^~ /api/winkelfoto/ { proxy_pass https://dev.nimbi.world; proxy_set_header Host dev.nimbi.world; proxy_ssl_server_name on; }
   location ^~ /api/fonts/ { proxy_pass https://dev.nimbi.world; proxy_set_header Host dev.nimbi.world; proxy_ssl_server_name on; }
 
   # Single-page app: every other path serves index.html.

@@ -8,11 +8,13 @@
 import React, { useContext, useRef, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { ShopLook, colorDot, productImg } from './proKit';
+import { fotoSoort } from './fotoSoort';
 import { tShop } from './shopTexts';
 import { productPath } from '../productPath';
 import { productAlt } from '../legal/a11y';
 import { BTY_KEYS, CARD_SIZES, imgAttrs, cardFlags, cardVolume, cardUnitPrice, unitPriceText, salePct } from './beautyKit';
 import { useAttrMap } from './BeautyRoutine';
+import { nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 function Shades({ colors }) {
   const list = [...new Set((colors || []).filter(Boolean))];
@@ -20,7 +22,7 @@ function Shades({ colors }) {
   const dots = list.map(colorDot).filter(Boolean);
   return (
     <span className="shop-bty-dots">
-      {dots.length > 0 && <span aria-hidden="true" className="shop-bty-dots-row">{dots.slice(0, 5).map((d, k) => <i key={k} style={{ background: d }} />)}</span>}
+      {dots.length > 0 && <span aria-hidden="true" className="shop-bty-dots-row">{dots.slice(0, 5).map((d, k) => <i key={k} data-kleur="" style={{ background: d }} />)}</span>}
       {list.length > 1 ? tNLt`${list.length} tinten` : tShop(list[0])}
     </span>
   );
@@ -70,7 +72,7 @@ export function BeautyCard({ p, i = 0, go, onPick = null, root = '', money, skin
     <a href={`${root}${to}`} className="shop-bty-card" data-bty-card="1" data-tint={i % 4}
       onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); if (onPick) onPick(p, i); go(to); }}>
       <div className="shop-bty-card-media" data-alt={showAlt && alt ? '1' : '0'} {...media}>
-        {img && <img loading={eager ? 'eager' : 'lazy'} decoding="async" width="400" height="500" {...imgAttrs(img, CARD_SIZES)} alt={productAlt(p)} />}
+        {img && <img className={nieuw() ? "shop-bty-card-foto" : undefined} onLoad={nieuw() ? fotoSoort : undefined} loading={eager ? 'eager' : 'lazy'} decoding="async" width="400" height="500" {...imgAttrs(img, CARD_SIZES)} alt={productAlt(p)} />}
         {alt && productImg(alt) && <img className="shop-bty-card-alt" loading="lazy" decoding="async" width="400" height="500" {...imgAttrs(productImg(alt), CARD_SIZES)} alt="" aria-hidden="true" />}
         {flags.length > 0 && <div className="shop-bty-flags">{flags.map((f) => <span key={f.kind} className="shop-bty-flag" data-kind={f.kind}>{f.label}</span>)}</div>}
         {alt && <span className="shop-bty-card-pager" aria-hidden="true"><i data-on={showAlt ? '0' : '1'} /><i data-on={showAlt ? '1' : '0'} /></span>}

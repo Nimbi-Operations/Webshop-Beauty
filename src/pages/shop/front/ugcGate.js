@@ -1,4 +1,4 @@
-// Klantfoto's en social (front/UgcGallery.jsx), puur deel (getest in ugcGate.test.js):
+// Klantfoto's en social (front/UgcGallery.jsx), puur deel:
 //  - canEmbed: een Instagram- of TikTok-bericht zelf tonen (iframe) mag alleen als de winkel het aanzette (embeds,
 //    de server geeft dan embed_url mee) én de bezoeker toestemming gaf voor marketingcookies (checkout/consent.js).
 //    Alleen iframes van de vaste origins; nooit een script van de dienst. Anders: linkkaart met de foto van de winkel.

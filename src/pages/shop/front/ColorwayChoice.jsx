@@ -31,7 +31,7 @@ export function ColorwayChoice({ colorways, value, onPick, dotOf = () => null, p
           const img = productImg(c.image);
           const dot = dotOf(c.color || c.label);
           return (
-            <button key={c.key} type="button" aria-pressed={on} aria-label={out ? `${name} · ${tNL("Uitverkocht")}` : name} title={name}
+            <button key={c.key} type="button" aria-pressed={on} aria-label={out ? `${name}, ${tNL("Uitverkocht")}` : name} title={name}
               data-colorway={c.key} data-out={out ? '1' : '0'} className={pro ? 'shop-pro-colorway' : undefined} onClick={() => onPick(c.key)}
               style={pro ? undefined : { display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 72, padding: 4, background: 'var(--shop-bg, #fff)', color: INK,
                 border: `${on ? 2 : 1}px solid ${on ? INK : LINE}`, borderRadius: 'var(--shop-radius, 0)', cursor: 'pointer', font: 'inherit' }}>
@@ -39,10 +39,10 @@ export function ColorwayChoice({ colorways, value, onPick, dotOf = () => null, p
                 ? <span style={{ position: 'relative', display: 'block', width: pro ? '100%' : 62, ...(out && !pro ? { opacity: 0.55 } : {}) }}>
                   <img loading="lazy" decoding="async" width={pro ? 68 : 62} height={pro ? 85 : 76} alt=""
                     style={pro ? undefined : { width: 62, height: 76, objectFit: 'contain', display: 'block' }} {...thumbImg(img, pro ? 68 : 62)} />
-                  {dot && <span aria-hidden="true" data-colorway-dot="1" style={{ position: 'absolute', right: 4, bottom: 4, width: 12, height: 12, borderRadius: 999, background: dot, border: '1px solid rgba(0,0,0,.2)' }} />}
+                  {dot && <span aria-hidden="true" data-colorway-dot="1" data-kleur="" style={{ position: 'absolute', right: 4, bottom: 4, width: 12, height: 12, borderRadius: 999, background: dot, border: '1px solid rgba(0,0,0,.2)' }} />}
                 </span>
                 : <span aria-hidden="true" className={pro ? 'shop-pro-colorway-dot' : undefined}
-                  style={pro ? { background: dot || 'var(--shop-surface)' } : { width: 28, height: 28, margin: '8px 0', borderRadius: 999, background: dot || '#f3f4f6', border: '1px solid #d1d5db', opacity: out ? 0.55 : 1 }} />}
+                  data-kleur={dot ? '' : undefined} style={pro ? { background: dot || 'var(--shop-surface)' } : { width: 28, height: 28, margin: '8px 0', borderRadius: 999, background: dot || '#f3f4f6', border: '1px solid #d1d5db', opacity: out ? 0.55 : 1 }} />}
               <span className={pro ? 'shop-pro-colorway-name' : undefined} style={pro ? undefined : { fontSize: 12, lineHeight: 1.2, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
             </button>
           );

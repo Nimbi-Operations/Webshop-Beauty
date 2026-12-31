@@ -8,12 +8,12 @@
 import React, { useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { appConfirm } from '../../../components/ui/appDialog';
+import { INK, SUB, LIJN, BG, ghost, input as veld, kies, nieuw } from '../front/vorm'; // knoppen, velden en kleuren uit het thema
 
-const INK = 'var(--shop-text, #111)'; const SUB = 'var(--shop-muted, #6b7280)'; const LINE = 'var(--shop-border, #e5e7eb)'; const BG = 'var(--shop-surface, #fafafa)';
-const box = { border: `1px solid ${LINE}`, background: BG, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, margin: '0 0 16px', color: INK };
+const box = { border: LIJN, background: BG, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, margin: '0 0 16px', color: INK };
 const link = { background: 'none', border: 0, padding: 0, color: INK, textDecoration: 'underline', cursor: 'pointer', fontSize: 13 };
-const ghost = { background: 'var(--shop-bg, #fff)', color: INK, border: `1px solid ${LINE}`, borderRadius: 'var(--shop-radius, 0)', padding: '7px 12px', fontSize: 14, cursor: 'pointer' };
-const input = { width: 110, boxSizing: 'border-box', border: `1px solid ${LINE}`, padding: '8px 10px', fontSize: 15, background: 'var(--shop-bg, #fff)', color: INK };
+const input = () => (nieuw() ? { ...veld, width: 110 } : { ...veld, width: 110, padding: '8px 10px', fontSize: 15 });
+const knop = () => (nieuw() ? ghost : { ...ghost, padding: '7px 12px' });
 
 const FIT_GUEST = () => ({ small: tNL("Valt klein, neem een maat groter."), large: tNL("Valt groot, neem een maat kleiner."), true: tNL("Valt normaal, neem je gewone maat.") });
 const FIT_MODEL = () => ({ small: tNL("Dit model valt klein."), large: tNL("Dit model valt groot.") });
@@ -130,7 +130,7 @@ export function MySizes({ api, token }) {
   const kinds = KIND();
   return (
     <section id="maten" style={{ marginTop: 28 }}>
-      <h2 style={{ fontSize: 18 }}>{tNL("Mijn maten")}</h2>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Mijn maten")}</h2>
       <p style={{ fontSize: 14, color: SUB, lineHeight: 1.5 }}>{tNL("Met je maten en eerdere bestellingen geven we een persoonlijk maatadvies op de productpagina. We gebruiken alleen de maat, het merk en of je een artikel hield of terugstuurde omdat het te klein of te groot was. Je kunt dit altijd uitzetten en wissen. We nemen hiermee geen beslissingen over jou, het is alleen een advies.")}</p>
       {d.personal !== 'off' && (
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, marginBottom: 12 }}>
@@ -139,20 +139,20 @@ export function MySizes({ api, token }) {
         </label>
       )}
       {d.profile_enabled && (
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 12 }}>
+        <div className="veldrij" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 160px), 1fr))', '--veldrij-na': '12px' }}>
           {['tops', 'bottoms', 'shoes'].map((k) => (
             <label key={k} style={{ fontSize: 13 }}><span style={{ display: 'block', fontWeight: 600, marginBottom: 4 }}>{kinds[k]}</span>
-              <input style={input} value={form[k] || ''} placeholder={k === 'shoes' ? '42' : k === 'bottoms' ? '38' : 'M'} maxLength={12} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} /></label>
+              <input style={input()} value={form[k] || ''} placeholder={k === 'shoes' ? '42' : k === 'bottoms' ? '38' : 'M'} maxLength={12} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} /></label>
           ))}
-          <button type="button" style={ghost} onClick={() => save({ profile: form })}>{tNL("Maten opslaan")}</button>
+          <div className="veldrij-los"><button type="button" style={knop()} onClick={() => save({ profile: form })}>{tNL("Maten opslaan")}</button></div>
         </div>
       )}
       {d.use_history && (d.history || []).length > 0 && (
         <div style={{ fontSize: 14, marginBottom: 12 }}>
           <div style={{ fontWeight: 600, marginBottom: 4 }}>{tNL("Wat we uit je bestellingen halen")}</div>
           {d.history.map((h, i) => (
-            <div key={i} style={{ display: 'flex', gap: 10, padding: '4px 0', borderTop: `1px solid ${LINE}` }}>
-              <span style={{ minWidth: 140 }}>{h.brand || tNL("Onbekend merk")}{h.kind ? ` · ${kinds[h.kind]}` : ''}</span>
+            <div key={i} style={{ display: 'flex', gap: 10, padding: '4px 0', borderTop: LIJN }}>
+              <span style={{ minWidth: 140 }}>{h.brand || tNL("Onbekend merk")}{h.kind ? kies(` · ${kinds[h.kind]}`, `, ${kinds[h.kind]}`) : ''}</span>
               <span style={{ minWidth: 60 }}>{tNLt`Maat ${h.size}`}</span>
               <span style={{ color: SUB }}>{[h.kept ? tNLt`${h.kept} gehouden` : null, h.too_small ? tNLt`${h.too_small} te klein` : null, h.too_large ? tNLt`${h.too_large} te groot` : null].filter(Boolean).join(', ')}</span>
             </div>

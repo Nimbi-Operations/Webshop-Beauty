@@ -11,11 +11,12 @@ import React, { useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { shopLocale } from '../front/shopTexts'; // datums in de taal van de bezoeker
 import { appConfirm } from '../../../components/ui/appDialog';
-import { INK, SUB, LINE, OK, btn, ghost, input, label, linkBtn, Err } from './ui';
+import { INK, SUB, LIJN, LINE, OK, btn, ghost, input, label, linkBtn, Err } from './ui';
 import { useDialog } from '../legal/a11y';
+import { nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 const TZ = 'Europe/Amsterdam';
-const box = { border: `1px solid ${LINE}`, padding: '12px 14px', margin: '0 0 14px', fontSize: 14, lineHeight: 1.5 };
+const box = { border: LIJN, padding: '12px 14px', margin: '0 0 14px', fontSize: 14, lineHeight: 1.5 };
 const dayOf = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const timeOf = (iso) => new Intl.DateTimeFormat(shopLocale(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 const whenOf = (iso) => new Intl.DateTimeFormat(shopLocale(), { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
@@ -208,10 +209,10 @@ function PurchaseList({ d, go }) {
     <>
       {d.downloads?.length > 0 && (
         <section style={{ marginTop: 20 }}>
-          <h2 style={{ fontSize: 18 }}>{tNL("Je downloads")}</h2>
+          <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Je downloads")}</h2>
           {d.downloads.map((x) => (
-            <div key={x.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderBottom: `1px solid ${LINE}`, fontSize: 14 }}>
-              <span style={{ flex: 1 }}>{x.filename}{x.title ? <span style={{ color: SUB }}> · {x.title}</span> : null}</span>
+            <div key={x.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderBottom: LIJN, fontSize: 14 }}>
+              <span style={{ flex: 1 }}>{x.filename}{x.title ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{x.title}</span> : null}</span>
               {x.url ? <><span style={{ color: SUB }}>{tNLt`nog ${x.downloads_left} keer, tot ${dateOf(x.expires_at)}`}</span><a href={x.url} style={{ ...ghost, textDecoration: 'none' }} download>{tNL("Downloaden")}</a></>
                 : <span style={{ color: SUB }}>{tNL("Niet meer beschikbaar. Neem contact op met de winkel.")}</span>}
             </div>
@@ -220,9 +221,9 @@ function PurchaseList({ d, go }) {
       )}
       {d.appointments?.length > 0 && (
         <section style={{ marginTop: 20 }}>
-          <h2 style={{ fontSize: 18 }}>{tNL("Je afspraken")}</h2>
+          <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Je afspraken")}</h2>
           {d.appointments.map((a) => (
-            <div key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderBottom: `1px solid ${LINE}`, fontSize: 14 }}>
+            <div key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderBottom: LIJN, fontSize: 14 }}>
               <span style={{ flex: 1 }}>{a.title}: <b>{whenOf(a.start)}</b>{a.staff ? `, ${tNLt`bij ${a.staff}`}` : ''}</span>
               {a.status === 'booked' && a.manage_url && <a href={a.manage_url} onClick={(e) => { const m = a.manage_url.match(/\/afspraak\/([^/?#]+)$/); if (m && go) { e.preventDefault(); go(`/afspraak/${m[1]}`); } }} style={{ color: INK }}>{tNL("Bekijken of wijzigen")}</a>}
               {a.status === 'cancelled' && <span style={{ color: SUB }}>{tNL("Geannuleerd")}</span>}
@@ -277,7 +278,7 @@ export function AppointmentPage({ api, linkToken }) {
   const now = new Date();
   return (
     <div style={{ maxWidth: 560 }}>
-      <h1 style={{ fontSize: 22, marginTop: 0 }}>{tNL("Je afspraak")}</h1>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 22, marginTop: 0 }}>{tNL("Je afspraak")}</h1>
       <div style={box}>
         <div><b>{a.title}</b></div>
         <div>{whenOf(a.start)}{a.staff ? `, ${tNLt`bij ${a.staff}`}` : ''}</div>

@@ -1,24 +1,24 @@
 // Catalogus in de winkel: merkenoverzicht A-Z (/merken), sale-pagina per merk (/merk/<merk>/sale[/<categorie>]),
 // aanmeldpagina voor winkeliers (eigen pad, standaard /verkopen) en de balk boven de resultaten van de keuzehulp.
-// Gegevens via Storefront GraphQL (catalogusKit.gql); kop en canonical komen server-side (catalogus/seo.js).
+// Gegevens via Storefront GraphQL (catalogusKit.gql); kop en canonical komen server-side.
 import React, { useEffect, useMemo, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { useShopHead } from './ShopChrome';
 import { rewriteInternalLinks } from './themeKit';
 import { gql, keuzehulpOrigin } from './catalogusKit';
+import { LeegBlad } from './Blad';
+import { INK, SUB, LIJN, BG, btn, ghost, input, label, card, kies, nieuw } from './vorm'; // knoppen, velden en kleuren uit het thema
 
-const INK = 'var(--shop-text, #111)'; const SUB = 'var(--shop-muted, #6b7280)'; const LINE = 'var(--shop-border, #e5e7eb)'; const BG = 'var(--shop-surface, #fafafa)';
-const btn = { background: 'var(--shop-primary, #111)', color: 'var(--shop-button-text, #fff)', border: 0, borderRadius: 'var(--shop-radius, 0)', padding: '11px 18px', fontSize: 15, fontWeight: 600, cursor: 'pointer' };
-const ghostBtn = { background: 'none', border: `1px solid ${LINE}`, color: INK, borderRadius: 'var(--shop-radius, 0)', padding: '8px 14px', fontSize: 14, cursor: 'pointer' };
-const input = { width: '100%', boxSizing: 'border-box', border: `1px solid ${LINE}`, padding: '10px 12px', fontSize: 16, background: 'var(--shop-bg, #fff)', color: INK };
+// Titel en stille knop in de vorige vorm.
 const h1 = { fontSize: 28, margin: '0 0 12px', fontFamily: 'var(--shop-font-heading)' };
+const ghostBtn = { background: 'none', border: LIJN, color: INK, borderRadius: 'var(--shop-radius, 0)', padding: '8px 14px', fontSize: 14, cursor: 'pointer' };
 const errBox = { background: '#fef2f2', color: '#991b1b', border: '1px solid #fecaca', padding: '10px 12px', margin: '12px 0', fontSize: 14 };
 
 function PathLink({ to, root, go, children, style, className }) {
   return <a href={`${root}${to}`} className={className} style={{ color: INK, ...style }} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(to); }}>{children}</a>;
 }
-const NotFound = ({ root, go }) => (
-  <div><h1 style={h1}>{tNL("Pagina niet gevonden")}</h1><PathLink to="/merken" root={root} go={go}>{tNL("Alle merken")}</PathLink></div>
+const NotFound = ({ root, go, merken = true }) => (
+  (nieuw() ? <LeegBlad titel={tNL("Pagina niet gevonden")} knop={tNL("Naar de winkel")} go={go}>{merken && <p className="shop-intro"><PathLink to="/merken" root={root} go={go}>{tNL("Alle merken")}</PathLink></p>}</LeegBlad> : <div><h1 style={h1}>{tNL("Pagina niet gevonden")}</h1><PathLink to="/merken" root={root} go={go}>{tNL("Alle merken")}</PathLink></div>)
 );
 
 /** Welke catalogus-pagina's de winkel heeft (voor footer en routes). undefined = nog laden, null = onbekend. */
@@ -53,40 +53,39 @@ export function BrandIndex({ api, go, root }) {
     return n ? data.groups.map((g) => ({ ...g, brands: g.brands.filter((b) => norm(b.name).includes(n)) })).filter((g) => g.brands.length) : data.groups;
   }, [data, q]);
   if (data === undefined) return <div style={{ color: SUB }}>{tNL("Laden…")}</div>;
-  if (!data) return <NotFound root={root} go={go} />;
+  if (!data) return <NotFound root={root} go={go} merken={nieuw() ? false : undefined} />;
   const count = (n) => (data.showCounts ? <span style={{ color: SUB, fontSize: 13 }}> {n}</span> : null);
   const jump = (letter) => { const el = document.getElementById(anchor(letter)); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return (
     <div>
-      <h1 style={h1}>{tNL("Alle merken")}</h1>
-      <nav aria-label={tNL("Merken op beginletter")} style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '0 0 16px' }}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : h1}>{tNL("Alle merken")}</h1>
+      <nav aria-label={tNL("Merken op beginletter")} className={nieuw() ? "shop-letters" : undefined} style={nieuw() ? undefined : { display: 'flex', flexWrap: 'wrap', gap: 4, margin: '0 0 16px' }}>
         {data.letters.map((l) => (
-          <button key={l.letter} type="button" disabled={!l.count || !!q} onClick={() => jump(l.letter)} aria-label={tNLt`Merken met ${l.letter}`}
-            style={{ minWidth: 34, height: 34, border: `1px solid ${LINE}`, background: 'var(--shop-bg, #fff)', color: l.count ? INK : SUB, opacity: l.count ? 1 : 0.45, cursor: l.count ? 'pointer' : 'default', fontWeight: 600 }}>
+          <button key={l.letter} type="button" disabled={!l.count || !!q} onClick={() => jump(l.letter)} aria-label={tNLt`Merken met ${l.letter}`} style={nieuw() ? undefined : { minWidth: 34, height: 34, border: LIJN, background: 'var(--shop-bg, #fff)', color: l.count ? INK : SUB, opacity: l.count ? 1 : 0.45, cursor: l.count ? 'pointer' : 'default', fontWeight: 600 }}>
             {l.letter}</button>
         ))}
       </nav>
-      <label style={{ display: 'block', maxWidth: 420, marginBottom: 24 }}>
-        <span style={{ display: 'block', fontSize: 14, marginBottom: 4 }}>{tNL("Zoek een merk")}</span>
+      <label style={{ display: 'block', maxWidth: 420, marginBottom: kies(24, 40) }}>
+        <span style={kies({ display: 'block', fontSize: 14, marginBottom: 4 }, label)}>{tNL("Zoek een merk")}</span>
         <input type="search" style={input} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
       </label>
       {!q && data.popular.length > 0 && (
-        <section aria-labelledby="merken-populair" style={{ marginBottom: 28 }}>
-          <h2 id="merken-populair" style={{ fontSize: 20, margin: '0 0 10px' }}>{tNL("Populaire merken")}</h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {data.popular.map((b) => <PathLink key={b.name} to={b.url} root={root} go={go} style={{ border: `1px solid ${LINE}`, background: BG, padding: '8px 12px', textDecoration: 'none' }}>{b.name}{count(b.count)}</PathLink>)}
+        <section aria-labelledby="merken-populair" style={{ marginBottom: kies(28, 48) }}>
+          <h2 id="merken-populair" className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 20, margin: '0 0 10px' }}>{tNL("Populaire merken")}</h2>
+          <div className={nieuw() ? "shop-merkrij" : undefined} style={nieuw() ? undefined : { display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {data.popular.map((b) => <PathLink key={b.name} to={b.url} root={root} go={go} style={nieuw() ? undefined : { border: LIJN, background: BG, padding: '8px 12px', textDecoration: 'none' }}>{b.name}{count(b.count)}</PathLink>)}
           </div>
         </section>
       )}
       {q && !groups.length && <p style={{ color: SUB }}>{tNL("Geen merk gevonden.")}</p>}
       {groups.map((g) => (
-        <section key={g.letter} id={anchor(g.letter)} aria-labelledby={`${anchor(g.letter)}-kop`} style={{ marginBottom: 24, scrollMarginTop: 80 }}>
-          <h2 id={`${anchor(g.letter)}-kop`} style={{ fontSize: 22, margin: '0 0 8px', borderBottom: `1px solid ${LINE}`, paddingBottom: 4 }}>{g.letter}</h2>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, columns: '220px', columnGap: 24 }}>
+        <section key={g.letter} id={anchor(g.letter)} aria-labelledby={`${anchor(g.letter)}-kop`} className={nieuw() ? "shop-lettervak" : undefined} style={nieuw() ? undefined : { marginBottom: 24, scrollMarginTop: 80 }}>
+          <h2 id={`${anchor(g.letter)}-kop`} style={nieuw() ? undefined : { fontSize: 22, margin: '0 0 8px', borderBottom: LIJN, paddingBottom: 4 }}>{g.letter}</h2>
+          <ul style={nieuw() ? undefined : { listStyle: 'none', margin: 0, padding: 0, columns: '220px', columnGap: 24 }}>
             {g.brands.map((b) => (
-              <li key={b.name} style={{ breakInside: 'avoid', padding: '4px 0' }}>
+              <li key={b.name} style={nieuw() ? undefined : { breakInside: 'avoid', padding: '4px 0' }}>
                 <PathLink to={b.url} root={root} go={go} style={{ textDecoration: 'none' }}>{b.name}</PathLink>{count(b.count)}
-                {b.saleUrl && <> <PathLink to={b.saleUrl} root={root} go={go} style={{ fontSize: 12, color: 'var(--shop-sale, #b91c1c)', fontWeight: 600 }}>{tNL("Sale")}</PathLink></>}
+                {b.saleUrl && <> <PathLink to={b.saleUrl} root={root} go={go} style={{ fontSize: kies(12, 13), color: 'var(--shop-sale, #b91c1c)', fontWeight: 600 }}>{tNL("Sale")}</PathLink></>}
               </li>
             ))}
           </ul>
@@ -128,17 +127,17 @@ export function BrandSalePage({ api, go, root, segment, category = null, Product
         <PathLink className="shop-tap" to={data.brandUrl} root={root} go={go} style={{ color: SUB }}>{data.brand}</PathLink><span aria-hidden="true">/</span>
         {data.category ? <><PathLink className="shop-tap" to={data.saleUrl} root={root} go={go} style={{ color: SUB }}>{tNL("Sale")}</PathLink><span aria-hidden="true">/</span><span>{data.category.label}</span></> : <span>{tNL("Sale")}</span>}
       </nav>
-      <h1 style={h1}>{data.h1}</h1>
-      {data.intro && <p style={{ color: SUB, maxWidth: 760, margin: '0 0 16px' }}>{data.intro}</p>}
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : h1}>{data.h1}</h1>
+      {data.intro && <p className={nieuw() ? "shop-intro" : undefined} style={nieuw() ? undefined : { color: SUB, maxWidth: 760, margin: '0 0 16px' }}>{data.intro}</p>}
       {data.categories.length > 0 && (
         <nav aria-label={tNL("Sale per categorie")} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-          {data.categories.map((c) => <PathLink key={c.url} className="shop-tap" to={c.url} root={root} go={go} style={{ border: `1px solid ${LINE}`, padding: '6px 12px', fontSize: 14, textDecoration: 'none' }}>{c.label} <span style={{ color: SUB }}>{c.count}</span></PathLink>)}
+          {data.categories.map((c) => <PathLink key={c.url} className="shop-tap" to={c.url} root={root} go={go} style={(nieuw() ? { border: LIJN, borderRadius: 'var(--v-veld-hoek, 0)', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 16px', fontSize: 15, textDecoration: 'none' } : { border: LIJN, padding: '6px 12px', fontSize: 14, textDecoration: 'none' })}>{c.label} <span style={{ color: SUB }}>{c.count}</span></PathLink>)}
         </nav>
       )}
       {!items.length && <p style={{ color: SUB }}>{tNL("Er zijn op dit moment geen artikelen van dit merk in de aanbieding.")}</p>}
       {items.length > 0 && <ProductGrid items={items} go={go} />}
       {items.length < data.totalCount && (
-        <div style={{ textAlign: 'center', marginTop: 24 }}><button type="button" style={{ ...ghostBtn, minHeight: 44 }} onClick={() => setOffset(items.length)}>{tNL("Meer laden")}</button></div>
+        <div style={{ textAlign: 'center', marginTop: 24 }}><button type="button" style={kies({ ...ghostBtn, minHeight: 44 }, ghost)} onClick={() => setOffset(items.length)}>{tNL("Meer laden")}</button></div>
       )}
       <p style={{ marginTop: 28 }}><PathLink to={data.brandUrl} root={root} go={go}>{tNLt`Alles van ${data.brand}`}</PathLink></p>
     </div>
@@ -174,7 +173,7 @@ export function SellPage({ api, go, root, path }) {
     return () => { alive = false; };
   }, [api]);
   if (page === undefined) return <div style={{ color: SUB }}>{tNL("Laden…")}</div>;
-  if (!page) return <div><h1 style={h1}>{tNL("Pagina niet gevonden")}</h1></div>;
+  if (!page) return (nieuw() ? <LeegBlad titel={tNL("Pagina niet gevonden")} knop={tNL("Naar de winkel")} go={go} /> : <div><h1 style={h1}>{tNL("Pagina niet gevonden")}</h1></div>);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const submit = async (e) => {
     e.preventDefault();
@@ -194,20 +193,20 @@ export function SellPage({ api, go, root, path }) {
     } catch (err) { setMsg(err.message || tNL("Versturen lukte niet. Probeer het later opnieuw.")); }
     setBusy(false);
   };
-  const label = { display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 4 };
+  const veldnaam = kies({ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 4 }, label);
   const fieldErr = (k) => (errors[k] ? <div id={`sell-${k}-fout`} style={{ color: '#991b1b', fontSize: 13, marginTop: 4 }}>{errors[k]}</div> : null);
   return (
     <div style={{ maxWidth: 760 }}>
-      <h1 style={h1}>{page.title}</h1>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : h1}>{page.title}</h1>
       {page.introHtml && <div className="shop-cms-body" style={{ lineHeight: 1.6, marginBottom: 20 }} dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(page.introHtml, root) }} />}
-      {done ? <div role="status" style={{ border: `1px solid ${LINE}`, background: BG, padding: 16 }}>{done}</div> : (
-        <form onSubmit={submit} noValidate style={{ border: `1px solid ${LINE}`, padding: 20 }}>
-          <h2 style={{ fontSize: 20, margin: '0 0 14px' }}>{tNL("Meld je bedrijf aan")}</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
+      {done ? <div role="status" className={nieuw() ? "shop-intro" : undefined} style={nieuw() ? undefined : { border: LIJN, background: BG, padding: 16 }}>{done}</div> : (
+        <form onSubmit={submit} noValidate style={kies({ border: LIJN, padding: 20 }, card)}>
+          <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 20, margin: '0 0 14px' }}>{tNL("Meld je bedrijf aan")}</h2>
+          <div className="veldrij" style={{ '--veldrij-min': '240px', '--veldrij-kolom': '14px', '--veldrij-rij': '14px' }}>
             {FIELDS.map(([k, field, lab, o]) => (
               <div key={k}>
-                <label htmlFor={`sell-${k}`} style={label}>{lab()}{o.required ? ' *' : ''}</label>
-                <input id={`sell-${k}`} style={{ ...input, ...(errors[field] ? { border: '1px solid #b91c1c' } : {}) }} value={form[k] || ''} onChange={set(k)} type={o.type || 'text'}
+                <label htmlFor={`sell-${k}`} style={veldnaam}>{lab()}{o.required ? ' *' : ''}</label>
+                <input id={`sell-${k}`} style={(nieuw() ? { ...input, ...(errors[field] ? { borderColor: '#b91c1c' } : {}) } : { ...input, ...(errors[field] ? { border: '1px solid #b91c1c' } : {}) })} value={form[k] || ''} onChange={set(k)} type={o.type || 'text'}
                   inputMode={o.inputMode} autoComplete={o.autoComplete} placeholder={o.placeholder} required={!!o.required}
                   aria-invalid={errors[field] ? 'true' : undefined} aria-describedby={errors[field] ? `sell-${field}-fout` : undefined} />
                 {fieldErr(field)}
@@ -215,11 +214,11 @@ export function SellPage({ api, go, root, path }) {
             ))}
           </div>
           <div style={{ marginTop: 14 }}>
-            <label htmlFor="sell-categories" style={label}>{tNL("Categorieën en merken die je verkoopt")}</label>
+            <label htmlFor="sell-categories" style={veldnaam}>{tNL("Categorieën en merken die je verkoopt")}</label>
             <textarea id="sell-categories" style={{ ...input, minHeight: 70 }} value={form.categories} onChange={set('categories')} />
           </div>
           <div style={{ marginTop: 14 }}>
-            <label htmlFor="sell-message" style={label}>{tNL("Toelichting")}</label>
+            <label htmlFor="sell-message" style={veldnaam}>{tNL("Toelichting")}</label>
             <textarea id="sell-message" style={{ ...input, minHeight: 90 }} value={form.message} onChange={set('message')} />
           </div>
           {/* Honeypot: mensen zien dit veld niet, eenvoudige bots vullen het in. */}
@@ -246,9 +245,9 @@ export function KeuzehulpResultBar({ quiz, go }) {
   if (!quiz) return null;
   const again = () => go(keuzehulpOrigin(quiz) || '/');
   return (
-    <div role="region" aria-label={tNL("Keuzehulp")} style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', border: `1px solid ${LINE}`, background: BG, padding: '10px 14px', marginBottom: 16 }}>
-      <span style={{ fontSize: 14 }}>{tNL("Resultaten op basis van je antwoorden in de keuzehulp.")}</span>
-      <button type="button" style={ghostBtn} onClick={again}>{tNL("Opnieuw")}</button>
+    <div role="region" aria-label={tNL("Keuzehulp")} style={(nieuw() ? { display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', borderBottom: LIJN, padding: '0 0 14px', marginBottom: 24 } : { display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', border: LIJN, background: BG, padding: '10px 14px', marginBottom: 16 })}>
+      <span style={{ fontSize: kies(14, 15) }}>{tNL("Resultaten op basis van je antwoorden in de keuzehulp.")}</span>
+      <button type="button" style={kies(ghostBtn, ghost)} onClick={again}>{tNL("Opnieuw")}</button>
     </div>
   );
 }

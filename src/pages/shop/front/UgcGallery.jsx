@@ -11,11 +11,12 @@ import { ShopLook } from './proKit';
 import { productPath } from '../productPath';
 import { getConsent, onConsentChange, openCookieSettings } from '../checkout/consent';
 import { embedState, hotspotPos, postLink, NETWORK_LABEL } from './ugcGate';
+import { Vanaf } from './geld';
 import { useDialog } from '../legal/a11y';
 
 const MUTED = 'var(--shop-muted, #4b5563)';
 const LINE = 'var(--shop-line, #e5e7eb)';
-const wrapStyle = { maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto 36px', padding: '0 16px' };
+const wrapStyle = { maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto 36px', padding: '0 var(--v-rand, 16px)' };
 const h2Style = { fontSize: 24, margin: '0 0 6px', fontFamily: 'var(--shop-font-heading)' };
 
 function useConsent() {
@@ -45,7 +46,7 @@ function ProductRow({ h, root, go, onPick }) {
       <span style={{ minWidth: 0 }}>
         {p.brand && <span style={{ display: 'block', fontSize: 12, color: MUTED }}>{p.brand}</span>}
         <span style={{ display: 'block', fontSize: 14 }}>{p.title}</span>
-        {p.price != null && <span style={{ fontSize: 14, fontWeight: 600 }}>{money(p.price)}</span>}
+        {p.price != null && <span style={{ fontSize: 14, fontWeight: 600 }}><Vanaf p={p} />{money(p.price)}</span>}
         {!p.in_stock && <span style={{ fontSize: 12, color: MUTED, marginLeft: 8 }}>{tNL("Uitverkocht")}</span>}
       </span>
     </a>

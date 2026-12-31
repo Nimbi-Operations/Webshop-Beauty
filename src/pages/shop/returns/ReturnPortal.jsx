@@ -14,17 +14,13 @@ import { shopSlug } from '../checkout/ui';
 import { Err, Field, FormErrors, useFieldError } from '../formFields';
 import { merchantHidden } from '../merchantVisibility';
 import { returnPolicyLines } from '../levering';
+import { Note } from '../legal/legalUi';
+import { RegelFoto } from '../front/regelFoto';
+import { INK, SUB, BG, LINE, LIJN, OK, btn, ghostDienst as ghost, inputDienst as input, label, card, kies, nieuw, Vak } from '../front/vorm'; // knoppen, velden en kleuren uit het thema
+import { euro } from '../front/geld';
 
-// Zelfde huisstijl als ShopPage.jsx (CSS-variabelen uit front/themeKit.js).
-const INK = 'var(--shop-text, #111)'; const SUB = 'var(--shop-muted, #6b7280)'; const LINE = 'var(--shop-border, #e5e7eb)'; const BG = 'var(--shop-surface, #fafafa)';
-const btn = { background: 'var(--shop-primary, #111)', color: 'var(--shop-button-text, #fff)', border: 0, borderRadius: 'var(--shop-radius, 0)', padding: '11px 18px', fontSize: 15, fontWeight: 600, cursor: 'pointer' };
-const ghost = { background: 'var(--shop-bg, #fff)', color: INK, border: `1px solid ${LINE}`, borderRadius: 'var(--shop-radius, 0)', padding: '9px 14px', fontSize: 14, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' };
-const input = { width: '100%', boxSizing: 'border-box', border: `1px solid ${LINE}`, padding: '10px 12px', fontSize: 15, background: 'var(--shop-bg, #fff)', color: INK };
-const label = { display: 'block', fontSize: 13, fontWeight: 600, color: INK, margin: '0 0 6px' };
-const card = { border: `1px solid ${LINE}`, padding: 16, marginBottom: 16, background: 'var(--shop-bg, #fff)' };
-const OK = '#166534';
 // Retourbedragen zijn altijd in euro.
-const eur = (v) => (v == null ? '' : `€ ${Number(v).toFixed(2).replace('.', ',')}`);
+const eur = euro;
 const day = (v) => (v ? new Date(v).toLocaleDateString(shopLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const gName = (g) => (merchantHidden() ? null : g.merchant); // winkelier verborgen: "de winkel"
 const mkey = (g) => (g.merchant_id == null ? '0' : String(g.merchant_id));
@@ -32,11 +28,6 @@ const session = {
   get: (k) => { try { return window.sessionStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { if (v == null) window.sessionStorage.removeItem(k); else window.sessionStorage.setItem(k, v); } catch { /* geen opslag */ } },
 };
-
-function Note({ children, tone = 'info' }) {
-  const c = tone === 'ok' ? { background: '#f0fdf4', color: OK, border: '1px solid #bbf7d0' } : tone === 'warn' ? { background: '#fffbeb', color: '#92400e', border: '1px solid #fde68a' } : { background: BG, color: INK, border: `1px solid ${LINE}` };
-  return <div role="status" style={{ ...c, padding: '10px 12px', margin: '10px 0', fontSize: 14, lineHeight: 1.5 }}>{children}</div>;
-}
 
 const STATUS = {
   requested: () => tNL("Wacht op goedkeuring van de winkel"),
@@ -67,10 +58,10 @@ function Address({ a }) {
   const lines = [a.company, a.contactPerson, [a.street, [a.houseNr, a.houseNrExt].filter(Boolean).join(' ')].filter(Boolean).join(' '), [a.postcode, a.city].filter(Boolean).join(' '), a.country && a.country !== 'NL' ? a.country : null].filter(Boolean);
   const copy = async () => { try { await navigator.clipboard.writeText(lines.join('\n')); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* geen klembord */ } };
   return (
-    <div style={{ background: BG, border: `1px solid ${LINE}`, padding: 12, margin: '10px 0', fontSize: 14 }}>
+    <div style={(nieuw() ? { ...card, margin: '16px 0', fontSize: 15 } : { background: BG, border: `1px solid ${LINE}`, padding: 12, margin: '10px 0', fontSize: 14 })}>
       <div style={{ fontWeight: 600, marginBottom: 4 }}>{tNL("Stuur je pakket naar")}</div>
       <address style={{ fontStyle: 'normal', whiteSpace: 'pre-line', lineHeight: 1.5 }}>{lines.join('\n')}</address>
-      <button type="button" style={{ ...ghost, marginTop: 8, padding: '6px 10px', fontSize: 13 }} onClick={copy}>{copied ? tNL("Gekopieerd") : tNL("Adres kopiëren")}</button>
+      <button type="button" style={kies({ ...ghost, marginTop: 8, padding: '6px 10px', fontSize: 13 }, { ...ghost, marginTop: 12 })} onClick={copy}>{copied ? tNL("Gekopieerd") : tNL("Adres kopiëren")}</button>
     </div>
   );
 }
@@ -79,11 +70,11 @@ function Progress({ status }) {
   if (status === 'rejected' || status === 'canceled') return null;
   const at = stepOf(status);
   return (
-    <ol aria-label={tNL("Voortgang")} style={{ display: 'flex', listStyle: 'none', padding: 0, margin: '10px 0', gap: 4 }}>
+    <ol className={nieuw() ? "shop-stappen" : undefined} aria-label={tNL("Voortgang")} style={{ display: 'flex', listStyle: 'none', padding: 0, margin: '10px 0', gap: 4 }}>
       {STEPS.map(([k, name], i) => (
         <li key={k} aria-current={i === at ? 'step' : undefined} style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ height: 4, background: i <= at ? 'var(--shop-primary, #111)' : LINE }} />
-          <div style={{ fontSize: 11, color: i <= at ? INK : SUB, marginTop: 4, fontWeight: i === at ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name()}</div>
+          <div style={{ height: kies(4, 6), background: i <= at ? 'var(--shop-primary, #111)' : LINE }} />
+          <div style={(nieuw() ? { fontSize: 13, color: i <= at ? INK : SUB, marginTop: 6, fontWeight: i === at ? 700 : 400, whiteSpace: 'nowrap' } : { fontSize: 11, color: i <= at ? INK : SUB, marginTop: 4, fontWeight: i === at ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })}>{name()}</div>
         </li>
       ))}
     </ol>
@@ -97,8 +88,8 @@ function ShippedForm({ onSend, busy }) {
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const submit = (e) => { e.preventDefault(); onSend(f).then((ok) => { if (ok) setOpen(false); }); };
   return (
-    <form onSubmit={submit} style={{ border: `1px solid ${LINE}`, padding: 12, marginTop: 10, width: '100%', boxSizing: 'border-box' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+    <form onSubmit={submit} style={(nieuw() ? { ...card, margin: '14px 0 0', width: '100%', boxSizing: 'border-box' } : { border: `1px solid ${LINE}`, padding: 12, marginTop: 10, width: '100%', boxSizing: 'border-box' })}>
+      <div className={nieuw() ? "shop-veldrij shop-veldrij--smal1" : undefined} style={nieuw() ? undefined : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
         <Field name={tNL("Vervoerder")}>
           <input style={input} list="nimbi-return-carriers" value={f.carrier} onChange={set('carrier')} maxLength={40} required />
         </Field>
@@ -125,7 +116,7 @@ function ReturnCard({ r, fileUrl, act, busy }) {
   return (
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <div><b>{r.number}</b>{r.merchant && !merchantHidden() ? <span style={{ color: SUB }}> · {r.merchant}</span> : null}{r.method ? <span style={{ color: SUB }}> · {methodName(r.method)}</span> : null}</div>
+        <div><b>{r.number}</b>{r.merchant && !merchantHidden() ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{r.merchant}</span> : null}{r.method ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{methodName(r.method)}</span> : null}</div>
         <div style={{ fontWeight: 700, color: statusColor(r.status), fontSize: 14 }}>{statusText(r)}</div>
       </div>
       {r.created_at && <div style={{ fontSize: 13, color: SUB }}>{tNLt`Aangemeld op ${day(r.created_at)}`}</div>}
@@ -133,8 +124,8 @@ function ReturnCard({ r, fileUrl, act, busy }) {
       <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0', fontSize: 14 }}>
         {r.lines.map((l, i) => (
           <li key={i} style={{ padding: '3px 0' }}>
-            {l.quantity} × {l.title}{l.reason ? <span style={{ color: SUB }}> · {l.reason}</span> : null}
-            {l.accepted != null && Number(l.accepted) !== Number(l.quantity) && <span style={{ color: '#92400e' }}> · {tNLt`${l.accepted} goedgekeurd`}</span>}
+            {l.quantity} × {l.title}{l.reason ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{l.reason}</span> : null}
+            {l.accepted != null && Number(l.accepted) !== Number(l.quantity) && <span style={{ color: '#92400e' }}>{nieuw() ? ", " : " · "}{tNLt`${l.accepted} goedgekeurd`}</span>}
           </li>
         ))}
       </ul>
@@ -155,7 +146,7 @@ function ReturnCard({ r, fileUrl, act, busy }) {
           <Address a={r.address} />
         </>
       )}
-      {tracking && (tracking.code || tracking.carrier) && <div style={{ fontSize: 14, margin: '4px 0' }}>{tNL("Verzonden met")} {[tracking.carrier, tracking.code].filter(Boolean).join(' · ')}</div>}
+      {tracking && (tracking.code || tracking.carrier) && <div style={{ fontSize: 14, margin: '4px 0' }}>{tNL("Verzonden met")} {[tracking.carrier, tracking.code].filter(Boolean).join(kies(' · ', ', '))}</div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
         {mustPay && <button type="button" style={{ ...btn, opacity: doing('pay') ? 0.6 : 1 }} disabled={!!busy} onClick={() => act('pay', r)}>{doing('pay') ? tNL("Bezig…") : tNLt`Retourlabel betalen (${eur(r.fee)})`}</button>}
         {showLabel && <a style={btn} href={fileUrl(r.number, 'label')} target="_blank" rel="noreferrer">{tNL("Retourlabel downloaden")}</a>}
@@ -175,12 +166,12 @@ function LookupForm({ initial, loggedIn, onFind, busy }) {
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const short = loggedIn && !f.postcode.trim() && !f.house_number.trim();
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onFind(f); }} style={{ maxWidth: 520 }}>
-      <h2 style={{ fontSize: 18 }}>{tNL("Bestelling opzoeken")}</h2>
-      <p style={{ fontSize: 14, color: SUB, lineHeight: 1.5 }}>{tNL("Vul je bestelnummer in en de postcode en het huisnummer van het bezorg- of factuuradres. Je bestelnummer staat in de bevestigingsmail.")}</p>
-      {loggedIn && <p style={{ fontSize: 14, color: SUB }}>{tNL("Je bent ingelogd: voor je eigen bestellingen is het bestelnummer genoeg.")}</p>}
+    <form onSubmit={(e) => { e.preventDefault(); onFind(f); }} className={nieuw() ? "shop-blad--smal" : undefined} style={nieuw() ? undefined : { maxWidth: 520 }}>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Bestelling opzoeken")}</h2>
+      <p className={nieuw() ? "shop-klein" : undefined} style={kies({ fontSize: 14, color: SUB, lineHeight: 1.5 }, { marginBottom: 18 })}>{tNL("Vul je bestelnummer in en de postcode en het huisnummer van het bezorg- of factuuradres. Je bestelnummer staat in de bevestigingsmail.")}</p>
+      {loggedIn && <p className={nieuw() ? "shop-klein" : undefined} style={kies({ fontSize: 14, color: SUB }, { marginBottom: 18 })}>{tNL("Je bent ingelogd: voor je eigen bestellingen is het bestelnummer genoeg.")}</p>}
       <Field name={tNL("Bestelnummer")} field="order_number"><input style={input} value={f.order_number} onChange={set('order_number')} inputMode="numeric" autoComplete="off" required /></Field>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+      <div className={nieuw() ? "shop-veldrij" : undefined} style={nieuw() ? undefined : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
         <Field name={tNL("Postcode")} field="postcode"><input style={input} value={f.postcode} onChange={set('postcode')} autoComplete="postal-code" required={!loggedIn} placeholder="1234 AB" /></Field>
         <Field name={tNL("Huisnummer")} field="house_number"><input style={input} value={f.house_number} onChange={set('house_number')} required={!loggedIn} /></Field>
       </div>
@@ -195,26 +186,26 @@ function ItemRow({ it, disabled, line, reasons, onChange }) {
   const reason = reasons.find((x) => x.code === line?.reason);
   const why = it.returnable > 0 ? null : disabled === 'late' ? tNL("Termijn verlopen") : it.already > 0 ? tNL("Al retour aangemeld") : tNL("Kan niet meer retour");
   return (
-    <div style={{ borderTop: `1px solid ${LINE}`, padding: '12px 0' }}>
+    <div style={{ borderTop: LIJN, padding: kies('12px 0', '18px 0') }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <div style={{ width: 64, height: 84, flex: '0 0 64px', background: '#f3f4f6', overflow: 'hidden' }}>{it.image && <img src={it.image} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>
+        {nieuw() ? <RegelFoto src={it.image} /> : <div style={{ width: 64, height: 84, flex: '0 0 64px', background: '#f3f4f6', overflow: 'hidden' }}>{it.image && <img src={it.image} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15 }}>{it.title}</div>
-          <div style={{ fontSize: 13, color: SUB }}>{[it.variant, it.quantity > 1 ? tNLt`${it.quantity} besteld` : null, eur(it.unit_price)].filter(Boolean).join(' · ')}</div>
+          <div className={nieuw() ? "shop-mandnaam" : undefined} style={nieuw() ? undefined : { fontSize: 15 }}>{it.title}</div>
+          <div style={{ fontSize: 13, color: SUB }}>{[it.variant, it.quantity > 1 ? tNLt`${it.quantity} besteld` : null, eur(it.unit_price)].filter(Boolean).join(kies(' · ', ', '))}</div>
           {it.already > 0 && it.returnable > 0 && <div style={{ fontSize: 13, color: SUB }}>{tNLt`${it.already} al retour aangemeld`}</div>}
           {why && <div style={{ fontSize: 13, color: SUB, marginTop: 2 }}>{why}</div>}
         </div>
         {it.returnable > 0 && !disabled && (
           <label style={{ flex: '0 0 auto' }}>
             <span style={{ ...label, fontWeight: 400, color: SUB, fontSize: 12 }}>{tNL("Aantal terug")}</span>
-            <select style={{ ...input, width: 76, padding: '6px 8px' }} value={qty} onChange={(e) => onChange({ qty: Number(e.target.value) })}>
+            <select style={kies({ ...input, width: 76, padding: '6px 8px' }, { ...input, width: 78, minHeight: 46, padding: '6px 10px' })} value={qty} onChange={(e) => onChange({ qty: Number(e.target.value) })}>
               {Array.from({ length: it.returnable + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
         )}
       </div>
       {qty > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 10, paddingLeft: 76 }}>
+        <div style={(nieuw() ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0 14px', marginTop: 16 } : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginTop: 10, paddingLeft: 76 })}>
           <Field name={tNL("Reden")} field={`reason.${it.item_id}`}>
             <select style={input} value={line?.reason || ''} onChange={(e) => onChange({ reason: e.target.value })} required>
               <option value="">{tNL("Kies een reden")}</option>
@@ -238,16 +229,16 @@ function MethodChoice({ g, value, onChange, goContact }) {
   }
   const name = `nimbi-return-method-${mkey(g)}`;
   return (
-    <fieldset id={name} tabIndex={-1} aria-describedby={err ? errId : undefined} style={{ border: `1px solid ${err ? '#991b1b' : LINE}`, padding: 12, margin: '12px 0 0' }}>
-      <legend style={{ fontSize: 14, fontWeight: 600, padding: '0 4px' }}>{tNL("Hoe stuur je het terug?")}</legend>
+    <fieldset id={name} tabIndex={-1} aria-describedby={err ? errId : undefined} style={(nieuw() ? { border: `1px solid ${err ? '#991b1b' : 'var(--v-veld-kleur)'}`, borderRadius: 'var(--v-vlak-hoek, 0)', padding: '10px 18px 14px', margin: '18px 0 0' } : { border: `1px solid ${err ? '#991b1b' : LINE}`, padding: 12, margin: '12px 0 0' })}>
+      <legend style={kies({ fontSize: 14, fontWeight: 600, padding: '0 4px' }, { fontSize: 16, fontWeight: 700, padding: '0 8px', marginLeft: -8 })}>{tNL("Hoe stuur je het terug?")}</legend>
       {g.methods.map((m) => (
-        <label key={m.method} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', cursor: 'pointer', fontSize: 14 }}>
+        <label key={m.method} style={(nieuw() ? { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 0', cursor: 'pointer', fontSize: 15, lineHeight: 1.5 } : { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', cursor: 'pointer', fontSize: 14 })}>
           <input type="radio" name={name} value={m.method} checked={value === m.method} onChange={() => onChange(m.method)} style={{ marginTop: 3 }} />
           <span>
             <b>{methodName(m.method)}</b>
             {m.method === 'label' ? (
               <span style={{ display: 'block', color: SUB }}>
-                {labelPrice(m)}{m.free_when_seller_fault && Number(m.price) > 0 && m.fee_mode !== 'free' ? ` · ${tNL("gratis bij beschadigd of verkeerd artikel")}` : ''}
+                {labelPrice(m)}{m.free_when_seller_fault && Number(m.price) > 0 && m.fee_mode !== 'free' ? kies(` · ${tNL("gratis bij beschadigd of verkeerd artikel")}`, `, ${tNL("gratis bij beschadigd of verkeerd artikel")}`) : ''}
                 <br />{tNL("Je krijgt een label om te printen en levert het pakket in bij een PostNL-punt.")}
               </span>
             ) : (
@@ -365,6 +356,7 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
   // Keuzes per winkel.
   const groups = view?.merchants || [];
   const chosen = groups.map((g) => ({ g, lines: g.items.filter((it) => (sel[it.item_id]?.qty || 0) > 0).map((it) => ({ it, ...sel[it.item_id] })) })).filter((x) => x.lines.length > 0);
+  const stuks = chosen.reduce((a, x) => a + x.lines.reduce((b, l) => b + l.qty, 0), 0);
   const methodFor = (g) => methods[mkey(g)] || (g.methods.length === 1 ? g.methods[0].method : null);
   const setLine = (id, patch) => setSel((s) => ({ ...s, [id]: { qty: 0, reason: '', comment: '', ...s[id], ...patch } }));
   const anyReturnable = groups.some((g) => !g.late && !g.no_address && g.items.some((it) => it.returnable > 0));
@@ -404,16 +396,16 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
   if (loading && !view) return <div style={{ color: SUB }} role="status">{tNL("Laden…")}</div>;
 
   return (
-    <FormErrors error={err}><div style={{ maxWidth: 780 }} ref={topRef}>
-      <h1 style={{ fontSize: 24, marginTop: 0 }}>{tNL("Retourneren")}</h1>
+    <FormErrors error={err}><div ref={topRef} style={nieuw() ? undefined : { maxWidth: 780 }}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 24, marginTop: 0 }}>{tNL("Retourneren")}</h1>
       {!view && (
         <>
           <Err text={err} />
           <LookupForm initial={initial} loggedIn={!!token} onFind={find} busy={busy === 'lookup'} />
           {returnPolicyLines(info).length > 0 && <p className="shop-return-policy" style={{ marginTop: 20, fontSize: 14, color: SUB, lineHeight: 1.6 }}>{returnPolicyLines(info).join(' ')}</p>}
-          <div style={{ marginTop: 28, fontSize: 14, color: SUB, lineHeight: 1.6 }}>
-            <b style={{ color: INK }}>{tNL("Zo werkt retourneren")}</b>
-            <ol style={{ paddingLeft: 18, margin: '6px 0' }}>
+          <div className={nieuw() ? "shop-deel" : undefined} style={nieuw() ? undefined : { marginTop: 28, fontSize: 14, color: SUB, lineHeight: 1.6 }}>
+            <Vak als={kies('b', 'h2')} className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { color: INK }}>{tNL("Zo werkt retourneren")}</Vak>
+            <ol className={nieuw() ? "shop-uitleg" : undefined} style={nieuw() ? undefined : { paddingLeft: 18, margin: '6px 0' }}>
               <li>{tNL("Zoek je bestelling op en kies wat je terugstuurt, met een reden.")}</li>
               <li>{tNL("Kies per winkel: een PostNL-retourlabel of zelf versturen.")}</li>
               <li>{tNL("Stuur het pakket terug. Na ontvangst betaalt de winkel je terug.")}</li>
@@ -424,10 +416,10 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
 
       {view && (
         <>
-          <div style={{ ...card, background: BG, display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className={nieuw() ? "shop-bon" : undefined} style={(nieuw() ? { display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 32px' } : { ...card, background: BG, display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' })}>
             <div style={{ fontSize: 14, lineHeight: 1.5 }}>
-              <div style={{ fontSize: 16, fontWeight: 700 }}>{tNLt`Bestelling ${view.order.number}`}</div>
-              <div style={{ color: SUB }}>{[day(view.order.placed_at), view.order.name, view.order.total != null ? eur(view.order.total) : null].filter(Boolean).join(' · ')}</div>
+              <div style={{ fontSize: kies(16, 20), fontWeight: 700 }}>{tNLt`Bestelling ${view.order.number}`}</div>
+              <div style={kies({ color: SUB }, { color: SUB, display: 'flex', flexWrap: 'wrap', gap: '0 16px' })}>{(nieuw() ? [day(view.order.placed_at), view.order.name, view.order.total != null ? eur(view.order.total) : null].filter(Boolean).map((x) => <span key={x}>{x}</span>) : [day(view.order.placed_at), view.order.name, view.order.total != null ? eur(view.order.total) : null].filter(Boolean).join(' · '))}</div>
             </div>
             <button type="button" style={ghost} onClick={() => { reset(); setMsg(null); if (new URLSearchParams(qs).toString()) go('/retourneren'); }}>{tNL("Andere bestelling")}</button>
           </div>
@@ -449,9 +441,9 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
 
           {!view.order.canceled && view.enabled && step === 'choose' && (
             <section aria-label={tNL("Artikelen kiezen")}>
-              <h2 style={{ fontSize: 18 }}>{tNL("Wat stuur je terug?")}</h2>
+              <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Wat stuur je terug?")}</h2>
               {shops > 1 && <Note>{tNLt`Je bestelling komt van ${shops} winkels: je stuurt ${shops} pakketten terug, elk naar een eigen adres.`}</Note>}
-              {!anyReturnable && <p style={{ fontSize: 14, color: SUB }}>{tNL("Er is niets meer dat je via de website kunt terugsturen.")}</p>}
+              {!anyReturnable && <p className={nieuw() ? "shop-klein" : undefined} style={nieuw() ? undefined : { fontSize: 14, color: SUB }}>{tNL("Er is niets meer dat je via de website kunt terugsturen.")}</p>}
               {groups.map((g) => {
                 const k = mkey(g);
                 const has = chosen.some((x) => mkey(x.g) === k);
@@ -459,7 +451,7 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
                 return (
                   <div key={k} style={card}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
-                      <h3 style={{ fontSize: 16, margin: 0 }}>{gName(g) ? tNLt`Van ${gName(g)}` : tNL("Van de winkel")}</h3>
+                      <h3 className={nieuw() ? "shop-kop3" : undefined} style={nieuw() ? undefined : { fontSize: 16, margin: 0 }}>{gName(g) ? tNLt`Van ${gName(g)}` : tNL("Van de winkel")}</h3>
                       <span style={{ fontSize: 13, color: g.late ? '#991b1b' : SUB }}>{g.late ? tNL("Retourtermijn verlopen") : tNLt`Retourneren kan tot ${day(g.deadline)}`}</span>
                     </div>
                     {g.approval === 'merchant' && !g.late && <div style={{ fontSize: 13, color: SUB, marginTop: 4 }}>{tNL("De winkel keurt je retour eerst goed. Daarna kun je het pakket versturen.")}</div>}
@@ -474,8 +466,8 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
                 );
               })}
               {anyReturnable && (
-                <div style={{ position: 'sticky', bottom: 0, background: 'var(--shop-bg, #fff)', borderTop: `1px solid ${LINE}`, padding: '12px 0', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 14, color: SUB, flex: 1 }}>{chosen.length ? tNLt`${chosen.reduce((a, x) => a + x.lines.reduce((b, l) => b + l.qty, 0), 0)} artikelen gekozen` : tNL("Kies hierboven het aantal dat je terugstuurt.")}</span>
+                <div className={nieuw() ? 'shop-retourbalk' : undefined} style={{ position: 'sticky', bottom: 0, background: 'var(--shop-bg, #fff)', borderTop: LIJN, padding: kies('12px 0', '14px 0'), display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 14, color: SUB, flex: 1 }}>{chosen.length ? nieuw() && stuks === 1 ? tNL("1 artikel") : tNLt`${stuks} artikelen gekozen` : tNL("Kies hierboven het aantal dat je terugstuurt.")}</span>
                   <button type="button" style={{ ...btn, opacity: chosen.length ? 1 : 0.5 }} disabled={!chosen.length} onClick={toSummary}>{tNL("Verder naar overzicht")}</button>
                 </div>
               )}
@@ -484,23 +476,23 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
 
           {!view.order.canceled && view.enabled && step === 'summary' && (
             <section aria-label={tNL("Overzicht")}>
-              <h2 style={{ fontSize: 18 }}>{tNL("Controleer je retour")}</h2>
+              <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Controleer je retour")}</h2>
               {chosen.length > 1 && <Note>{tNLt`Je stuurt ${chosen.length} pakketten terug, elk naar een eigen adres. Je krijgt per pakket een retournummer.`}</Note>}
               {chosen.map(({ g, lines }) => {
                 const m = g.methods.find((x) => x.method === methodFor(g));
                 return (
                   <div key={mkey(g)} style={card}>
-                    <h3 style={{ fontSize: 16, margin: '0 0 8px' }}>{gName(g) ? tNLt`Pakket naar ${gName(g)}` : tNL("Pakket naar de winkel")}</h3>
+                    <h3 className={nieuw() ? "shop-kop3" : undefined} style={nieuw() ? undefined : { fontSize: 16, margin: '0 0 8px' }}>{gName(g) ? tNLt`Pakket naar ${gName(g)}` : tNL("Pakket naar de winkel")}</h3>
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: 14 }}>
                       {lines.map((l) => (
-                        <li key={l.it.item_id} style={{ padding: '4px 0', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <li key={l.it.item_id} style={{ padding: '4px 0', borderBottom: LIJN, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                           <span>{l.qty} × {l.it.title}{l.it.variant ? ` (${l.it.variant})` : ''}<span style={{ display: 'block', color: SUB, fontSize: 13 }}>{view.reasons.find((r) => r.code === l.reason)?.label}{l.comment ? `: ${l.comment}` : ''}</span></span>
                           <span>{eur(l.it.unit_price * l.qty)}</span>
                         </li>
                       ))}
                     </ul>
                     <div style={{ fontSize: 14, marginTop: 8 }}>
-                      <b>{methodName(m?.method)}</b>{m?.method === 'label' ? ` · ${labelPrice(m)}` : m?.method === 'self' ? ` · ${tNL("je betaalt de verzendkosten zelf")}` : ''}
+                      <b>{methodName(m?.method)}</b>{m?.method === 'label' ? kies(` · ${labelPrice(m)}`, `, ${labelPrice(m)}`) : m?.method === 'self' ? kies(` · ${tNL("je betaalt de verzendkosten zelf")}`, `, ${tNL("je betaalt de verzendkosten zelf")}`) : ''}
                       {m?.method === 'label' && m.free_when_seller_fault && Number(m.price) > 0 && m.fee_mode !== 'free' && <div style={{ color: SUB, fontSize: 13 }}>{tNL("gratis bij beschadigd of verkeerd artikel")}</div>}
                     </div>
                     {g.approval === 'merchant' && <div style={{ fontSize: 13, color: SUB, marginTop: 4 }}>{tNL("De winkel keurt je retour eerst goed. Daarna kun je het pakket versturen.")}</div>}
@@ -517,12 +509,12 @@ export default function ReturnPortal({ api, token, account, root, query, go, inf
             </section>
           )}
 
-          <section ref={statusRef} aria-label={tNL("Je retouren")} style={{ marginTop: 32 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <h2 style={{ fontSize: 18 }}>{tNL("Je retouren")}</h2>
-              {open.length > 0 && <button type="button" style={{ ...ghost, padding: '6px 10px', fontSize: 13 }} disabled={!!busy} onClick={refresh}>{busy === 'refresh' ? tNL("Bezig…") : tNL("Vernieuwen")}</button>}
+          <section ref={statusRef} aria-label={tNL("Je retouren")} className={nieuw() ? "shop-deel" : undefined} style={nieuw() ? undefined : { marginTop: 32 }}>
+            <div className={nieuw() ? "shop-kopregel" : undefined} style={nieuw() ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Je retouren")}</h2>
+              {open.length > 0 && <button type="button" style={kies({ ...ghost, padding: '6px 10px', fontSize: 13 }, ghost)} disabled={!!busy} onClick={refresh}>{busy === 'refresh' ? tNL("Bezig…") : tNL("Vernieuwen")}</button>}
             </div>
-            {open.length === 0 && <p style={{ fontSize: 14, color: SUB }}>{tNL("Je hebt voor deze bestelling nog geen retouren aangemeld.")}</p>}
+            {open.length === 0 && <p className={nieuw() ? "shop-klein" : undefined} style={nieuw() ? undefined : { fontSize: 14, color: SUB }}>{tNL("Je hebt voor deze bestelling nog geen retouren aangemeld.")}</p>}
             {open.map((r) => <ReturnCard key={r.number} r={r} fileUrl={fileUrl} act={act} busy={busy} />)}
           </section>
         </>

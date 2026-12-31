@@ -1,4 +1,4 @@
-// Cookietoestemming, pixels en de interne eventbus van de storefront (F5).
+// Cookietoestemming, pixels en de interne eventbus van de storefront.
 //
 // - Keuze per winkel in localStorage (nimbi-consent:<slug>): { id, v, analytics, marketing, at }.
 //   Geen token, alleen de keuze; de server krijgt een hash van de willekeurige id als bewijs.
@@ -234,7 +234,7 @@ export function track(name, data = {}) {
   }
   if (S.loaded.has('microsoft_uet') && window.uetq?.push) {
     const ev = { view_item: 'view_item', add_to_cart: 'add_to_cart', begin_checkout: 'begin_checkout', purchase: 'purchase' }[name];
-    // Zelfde naam en event_id als de UET Conversions API op de server (extern/serverEvents.js), dan telt Microsoft het één keer.
+    // Zelfde naam en event_id als de UET Conversions API op de server, dan telt Microsoft het één keer.
     if (ev) window.uetq.push('event', ev, { ecomm_prodid: ids, ecomm_pagetype: name === 'purchase' ? 'purchase' : name === 'view_item' ? 'product' : 'cart',
       revenue_value: value, currency: 'EUR', ...(name === 'purchase' ? { transaction_id: String(data.order_number), event_id: `order-${data.order_number}` } : {}) });
   }

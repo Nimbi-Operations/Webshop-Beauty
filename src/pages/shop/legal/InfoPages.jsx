@@ -1,13 +1,14 @@
 // Twee informatiepagina's die uit de echte instellingen van de winkel komen:
-//  - /sortering "Hoe we zoekresultaten sorteren" (Omnibus: belangrijkste parameters voor de volgorde), uit
-//    search/merch.js (gewichten, standaardvolgorde, actieve regels). Geen betaalde plaatsingen in Nimbi.
+//  - /sortering "Hoe we zoekresultaten sorteren" (Omnibus: belangrijkste parameters voor de volgorde), uit de
+//    zoekinstellingen (gewichten, standaardvolgorde, actieve regels). Geen betaalde plaatsingen in Nimbi.
 //  - /toegankelijkheid: toegankelijkheidsverklaring (European Accessibility Act, WCAG 2.1 AA), standaard plus de
 //    eigen teksten van de eigenaar (Webshop > Instellingen > Juridische teksten).
 // De backend geeft codes; de teksten staan hier (vertaalbaar via tNL).
 
 import React, { useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
-import { SUB, card, page, Err, day } from './legalUi';
+import { SUB, card, page, Err, day, lijst, inleiding, langeTitel } from './legalUi';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 function useLegal(api, path) {
   const [data, setData] = useState(null); const [err, setErr] = useState(null);
@@ -38,24 +39,24 @@ const list = (keys, map) => keys.map((k) => label(map, k)).join(', ');
 export function RankingInfo({ api }) {
   const { data, err } = useLegal(api, '/legal/ranking');
   return (
-    <div style={page}>
-      <h1 style={{ fontSize: 26, margin: '0 0 8px' }}>{tNL("Hoe we zoekresultaten sorteren")}</h1>
+    <div style={page()}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 26, margin: '0 0 8px' }}>{tNL("Hoe we zoekresultaten sorteren")}</h1>
       <Err text={err?.message} />
       {!data && !err && <p style={{ color: SUB, minHeight: '80vh' }}>{tNL("Laden…")}</p>}
       {data && (
         <>
-          <p style={{ fontSize: 15 }}>{tNLt`Als je zoekt of een categorie bekijkt, staan de producten standaard op ${label(SORT_LABELS, data.default_sort)}. Je kunt de volgorde zelf wijzigen met de keuzelijst Sorteren.`}</p>
+          <p style={kies({ fontSize: 15 }, inleiding)}>{tNLt`Als je zoekt of een categorie bekijkt, staan de producten standaard op ${label(SORT_LABELS, data.default_sort)}. Je kunt de volgorde zelf wijzigen met de keuzelijst Sorteren.`}</p>
           {data.factors?.length > 0 && (
             <section style={card}>
-              <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Wat de volgorde bepaalt")}</h2>
-              <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
+              <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Wat de volgorde bepaalt")}</h2>
+              <ul style={kies({ margin: 0, paddingLeft: 20, lineHeight: 1.6 }, lijst)}>
                 {data.factors.map((f) => <li key={f.key}>{label(FACTOR_LABELS, f.key)}: {label(LEVEL_LABELS, f.level)}</li>)}
               </ul>
             </section>
           )}
           <section style={card}>
-            <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Wat de winkel daarnaast doet")}</h2>
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
+            <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Wat de winkel daarnaast doet")}</h2>
+            <ul style={kies({ margin: 0, paddingLeft: 20, lineHeight: 1.6 }, lijst)}>
               {data.sold_out_last && <li>{tNL("Uitverkochte producten staan achteraan.")}</li>}
               {data.rules?.pinned && <li>{tNL("Bij sommige zoekwoorden of categorieën zet de winkel bepaalde producten bovenaan.")}</li>}
               {data.rules?.hidden && <li>{tNL("Bij sommige zoekwoorden of categorieën laat de winkel bepaalde producten niet zien.")}</li>}
@@ -65,7 +66,7 @@ export function RankingInfo({ api }) {
               {!data.paid && <li>{tNL("We tonen geen betaalde plaatsingen in de zoekresultaten.")}</li>}
             </ul>
           </section>
-          {data.sorts?.length > 0 && <p style={{ fontSize: 14, color: SUB }}>{tNLt`Andere volgordes die je kunt kiezen: ${list(data.sorts.filter((s) => s !== data.default_sort), SORT_LABELS)}.`}</p>}
+          {data.sorts?.length > 0 && <p className={nieuw() ? "shop-klein" : undefined} style={nieuw() ? undefined : { fontSize: 14, color: SUB }}>{tNLt`Andere volgordes die je kunt kiezen: ${list(data.sorts.filter((s) => s !== data.default_sort), SORT_LABELS)}.`}</p>}
           {data.extra && <section style={card}><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{data.extra}</p></section>}
         </>
       )}
@@ -121,46 +122,46 @@ const STATUS = {
 export function AccessibilityStatement({ api }) {
   const { data, err } = useLegal(api, '/legal/accessibility');
   return (
-    <div style={page}>
-      <h1 style={{ fontSize: 26, margin: '0 0 8px' }}>{tNL("Toegankelijkheidsverklaring")}</h1>
+    <div style={page()}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={kies({ fontSize: 26, margin: '0 0 8px' }, langeTitel(tNL("Toegankelijkheidsverklaring")))}>{tNL("Toegankelijkheidsverklaring")}</h1>
       <Err text={err?.message} />
       {!data && !err && <p style={{ color: SUB, minHeight: '80vh' }}>{tNL("Laden…")}</p>}
       {data && (
         <>
-          <p style={{ fontSize: 15 }}>{data.intro || tNLt`We willen dat iedereen ${data.shop || tNL("deze winkel")} kan gebruiken, ook met een schermlezer, alleen een toetsenbord of vergroting.`}</p>
-          <p style={{ fontSize: 15 }}>{(STATUS[data.status] || STATUS.partial)()}</p>
+          <p style={kies({ fontSize: 15 }, { ...inleiding, marginBottom: 12 })}>{data.intro || tNLt`We willen dat iedereen ${data.shop || tNL("deze winkel")} kan gebruiken, ook met een schermlezer, alleen een toetsenbord of vergroting.`}</p>
+          <p style={kies({ fontSize: 15 }, inleiding)}>{(STATUS[data.status] || STATUS.partial)()}</p>
           {data.service?.length > 0 && (
             <section style={card}>
-              <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Wat je in deze winkel kunt doen")}</h2>
-              <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
+              <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Wat je in deze winkel kunt doen")}</h2>
+              <ul style={kies({ margin: 0, paddingLeft: 20, lineHeight: 1.6 }, lijst)}>
                 {data.service.map((m) => (SERVICE_LABELS[m] ? <li key={m}>{SERVICE_LABELS[m]()}</li> : null))}
               </ul>
             </section>
           )}
           {data.how?.length > 0 && (
             <section style={card}>
-              <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Hoe de winkel werkt")}</h2>
-              <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
+              <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Hoe de winkel werkt")}</h2>
+              <ul style={kies({ margin: 0, paddingLeft: 20, lineHeight: 1.6 }, lijst)}>
                 {data.how.map((m) => (HOW_LABELS[m] ? <li key={m}>{HOW_LABELS[m]()}</li> : null))}
               </ul>
             </section>
           )}
           <section style={card}>
-            <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Wat we doen")}</h2>
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
+            <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Wat we doen")}</h2>
+            <ul style={kies({ margin: 0, paddingLeft: 20, lineHeight: 1.6 }, lijst)}>
               {(data.measures || []).map((m) => (MEASURE_LABELS[m] ? <li key={m}>{MEASURE_LABELS[m]()}</li> : null))}
             </ul>
             {data.measures_extra && <p style={{ marginBottom: 0, whiteSpace: 'pre-line' }}>{data.measures_extra}</p>}
           </section>
           <section style={card}>
-            <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Wat nog niet goed werkt")}</h2>
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
+            <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Wat nog niet goed werkt")}</h2>
+            <ul style={kies({ margin: 0, paddingLeft: 20, lineHeight: 1.6 }, lijst)}>
               {(data.limitations || []).map((m) => (LIMITATION_LABELS[m] ? <li key={m}>{LIMITATION_LABELS[m]()}</li> : null))}
             </ul>
             {data.limitations_extra && <p style={{ marginBottom: 0, whiteSpace: 'pre-line' }}>{data.limitations_extra}</p>}
           </section>
           <section style={card}>
-            <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Iets werkt niet voor jou?")}</h2>
+            <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Iets werkt niet voor jou?")}</h2>
             <p style={{ marginTop: 0 }}>{tNL("Laat het ons weten. We zoeken samen met je naar een oplossing en passen de winkel waar mogelijk aan.")}</p>
             <p>{tNL("Vertel op welke pagina het misging, wat je wilde doen en welk hulpmiddel je gebruikt.")}</p>
             {data.contact?.email && <p style={{ margin: '4px 0' }}>{tNL("E-mail")}: <a href={`mailto:${data.contact.email}`}>{data.contact.email}</a></p>}
@@ -168,7 +169,7 @@ export function AccessibilityStatement({ api }) {
           </section>
           {AUTHORITIES[data.authority] && (
             <section style={card}>
-              <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Toezicht en klachten")}</h2>
+              <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Toezicht en klachten")}</h2>
               <p style={{ margin: 0 }}>{tNLt`Kom je er met ons niet uit? Dan kun je een melding doen bij de toezichthouder, de ${AUTHORITIES[data.authority].name()}, via`}{' '}
                 <a href={AUTHORITIES[data.authority].url} target="_blank" rel="noreferrer noopener">{AUTHORITIES[data.authority].site}</a>.</p>
             </section>

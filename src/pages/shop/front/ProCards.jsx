@@ -6,12 +6,12 @@
 import React, { useContext } from 'react';
 import { tNL } from '../../../i18n/tNL';
 import { MiniRating } from '../ShopWidgets';
-import { ShopLook, cardBadges, cardChips, stockState, stockLabel, secondImage, productImg } from './proKit';
+import { ShopLook, cardBadges, cardChips, stockState, stockLabel, secondImage, productImg, kaartImg, fotoMaten, eersteFotos } from './proKit';
 import { ProIcon } from './ProIcons';
 import { productPath } from '../productPath';
 import { productAlt } from '../legal/a11y';
 
-function ProCard({ p, i, go, onPick, root, money }) {
+function ProCard({ p, i, eerst = 0, maten, go, onPick, root, money }) {
   const img = productImg(p.image);
   const img2 = secondImage(p);
   const badges = cardBadges(p);
@@ -23,8 +23,8 @@ function ProCard({ p, i, go, onPick, root, money }) {
     <a href={`${root}${to}`} className="shop-pro-card" data-pro-card="1"
       onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); if (onPick) onPick(p, i); go(to); }}>
       <div className="shop-pro-card-media">
-        {img && <img className="shop-pro-card-img1" src={img} alt={productAlt(p)} loading="lazy" />}
-        {img2 && <img className="shop-pro-card-img2" src={img2} alt="" loading="lazy" />}
+        {img && <img className="shop-pro-card-img1" {...eersteFotos(i, eerst)} {...(kaartImg(img, maten) || { src: img })} alt={productAlt(p)} />}
+        {img2 && <img className="shop-pro-card-img2" loading="lazy" {...(kaartImg(img2, maten) || { src: img2 })} alt="" />}
         {badges.length > 0 && (
           <div className="shop-pro-card-badges">
             {badges.map((b) => <span key={b.kind} className={`shop-pro-pill${b.kind === 'sale' ? ' shop-pro-pill--sale' : b.kind === 'new' ? ' shop-pro-pill--light' : ''}`}>{b.label}</span>)}
@@ -38,7 +38,7 @@ function ProCard({ p, i, go, onPick, root, money }) {
           <div className="shop-pro-chips">
             {chips.map((c) => (
               <span key={c.key} className="shop-pro-chip">
-                {c.dots?.length > 0 && <span className="shop-pro-dots" aria-hidden="true">{c.dots.map((d, k) => <i key={k} style={{ background: d }} />)}</span>}
+                {c.dots?.length > 0 && <span className="shop-pro-dots" aria-hidden="true">{c.dots.map((d, k) => <i key={k} data-kleur="" style={{ background: d }} />)}</span>}
                 {c.label}
               </span>
             ))}
@@ -64,11 +64,12 @@ function ProCard({ p, i, go, onPick, root, money }) {
 }
 
 /** Rooster met pro-kaarten (zelfde props als ProductGrid in ShopPage). */
-export function ProProductGrid({ items, go, onPick = null }) {
-  const { root = '', money } = useContext(ShopLook);
+export function ProProductGrid({ items, go, onPick = null, eerst = 0 }) {
+  const { root = '', money, theme } = useContext(ShopLook);
+  const maten = fotoMaten(theme?.layout, true);
   return (
     <div className="shop-pro-grid">
-      {(items || []).map((p, i) => <ProCard key={p.ref} p={p} i={i} go={go} onPick={onPick} root={root} money={money} />)}
+      {(items || []).map((p, i) => <ProCard key={p.ref} p={p} i={i} eerst={eerst} maten={maten} go={go} onPick={onPick} root={root} money={money} />)}
     </div>
   );
 }

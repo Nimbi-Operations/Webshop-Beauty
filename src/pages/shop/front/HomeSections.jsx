@@ -11,22 +11,24 @@ import { WidgetRows } from '../ShopWidgets';
 import { ThemeLink } from './ShopChrome';
 import { EditDeel, useEditorStand } from './EditorBrug';
 import { safeImg, linkHref } from './themeKit';
-import { renderStoreSection } from './StoreSections';
+import { renderStoreSection, Afdelingen } from './StoreSections';
+import { useRijProducten } from './storeData';
 import { renderProSection, ProUspBar, DarkNewsletter } from './ProSections';
 import { groupHeroSections } from './proKit';
 import { ProIcon } from './ProIcons';
-import { StijlSectie, useStijlen } from './stijlen'; // stijlen per branche, los geladen
+import { StijlSectie } from './stijlen'; // stijlen per branche, los geladen
 import { ShopLook } from './proKit';
 import { withSeasonUsp } from '../levering';
 import Keuzehulp from './Keuzehulp';
 import PromoTrack from '../growth/PromoTrack';
 import { useShopMarketing, InterestChoice } from '../marketing/ShopMarketing';
-import { shopSlug } from '../checkout/ui';
+import { shopSlug, input } from '../checkout/ui';
 import { promoId, promoName } from '../growth/promoTracking';
 import UgcGallery from './UgcGallery';
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
-const wrap = { maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto 36px', padding: '0 16px' };
-const h2 = { fontSize: 24, margin: '0 0 16px', fontFamily: 'var(--shop-font-heading)' };
+const wrap = { maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto 36px', padding: '0 var(--v-rand, 16px)' };
+const h2 = () => (nieuw() ? { margin: '0 0 20px' } : { fontSize: 24, margin: '0 0 16px', fontFamily: 'var(--shop-font-heading)' });
 const T = 'shop-title'; // sectiekop: hoofdletters als het thema dat zegt (themeKit .shop-title)
 
 /** Simpele opmaak zonder HTML: ## kop, - opsomming, **vet**, [tekst](https://… of /pad). */
@@ -70,7 +72,7 @@ function Hero({ s, root, go, first }) {
       {img && <img src={img} alt={s.image_alt || ''} fetchpriority={first ? 'high' : undefined} loading={first ? 'eager' : 'lazy'} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
       {img && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${Math.max(0, Math.min(80, Number(s.overlay ?? 30))) / 100})` }} />}
       <div style={{ ...wrap, margin: '0 auto', position: 'relative', width: '100%', textAlign: center ? 'center' : 'left', color: img ? '#fff' : 'var(--shop-text, #111)', padding: '40px 16px' }}>
-        {s.title && (first ? <h1 style={{ fontSize: 'clamp(28px, 5vw, 48px)', margin: '0 0 12px' }}>{s.title}</h1> : <h2 style={{ fontSize: 'clamp(26px, 4vw, 40px)', margin: '0 0 12px' }}>{s.title}</h2>)}
+        {s.title && (first ? <h1 className={nieuw() ? "shop-kop" : undefined} style={kies({ fontSize: 'clamp(28px, 5vw, 48px)', margin: '0 0 12px' }, { marginBottom: 16 })}>{s.title}</h1> : <h2 className={nieuw() ? "shop-kop" : undefined} style={kies({ fontSize: 'clamp(26px, 4vw, 40px)', margin: '0 0 12px' }, { marginBottom: 16 })}>{s.title}</h2>)}
         {s.text && <p style={{ fontSize: 18, maxWidth: 640, margin: center ? '0 auto 20px' : '0 0 20px', lineHeight: 1.5 }}>{s.text}</p>}
         {s.button_label && linkHref(s.button_link) && <ThemeLink link={s.button_link} root={root} go={go} className="shop-btn">{s.button_label}</ThemeLink>}
       </div>
@@ -84,7 +86,7 @@ function ImageBanner({ s, root, go }) {
       {img && <img src={img} alt={s.image_alt || ''} loading="lazy" style={{ width: '100%', maxHeight: 420, objectFit: 'cover', display: 'block' }} />}
       {(s.title || s.text || s.button_label) && (
         <div style={{ padding: '16px 0' }}>
-          {s.title && <h2 className={T} style={{ ...h2, marginBottom: 6 }}>{s.title}</h2>}
+          {s.title && <h2 className={T} style={{ ...h2(), marginBottom: 6 }}>{s.title}</h2>}
           {s.text && <p style={{ margin: '0 0 10px', color: 'var(--shop-muted, #4b5563)' }}>{s.text}</p>}
           {s.button_label && <span className="shop-btn">{s.button_label}</span>}
         </div>
@@ -108,7 +110,7 @@ function ProductSection({ api, s, go, root, ProductGrid, source }) {
   return (
     <section style={wrap}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-        <h2 className={T} style={h2}>{title}</h2>
+        <h2 className={T} style={h2()}>{title}</h2>
         {s.show_link !== false && <ThemeLink link={more} root={root} go={go} style={{ color: 'var(--shop-text, #111)', fontSize: 14 }}>{tNL("Bekijk alles")}</ThemeLink>}
       </div>
       <ProductGrid items={d.products.slice(0, s.limit || 8)} go={go} />
@@ -122,7 +124,7 @@ function CollectionsList({ api, s, go, root }) {
   if (!list.length) return null;
   return (
     <section style={wrap}>
-      {s.title && <h2 className={T} style={h2}>{s.title}</h2>}
+      {s.title && <h2 className={T} style={h2()}>{s.title}</h2>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
         {list.map((c) => (
           <ThemeLink key={c.handle} link={{ type: 'collection', value: c.handle }} root={root} go={go} style={{ color: 'var(--shop-text, #111)', textDecoration: 'none', border: '1px solid var(--shop-border, #e5e7eb)', display: 'block' }}>
@@ -140,7 +142,7 @@ function TextImage({ s, root, go }) {
     <section style={{ ...wrap, display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap', flexDirection: s.image_position === 'right' ? 'row-reverse' : 'row' }}>
       {img && <img src={img} alt={s.image_alt || ''} loading="lazy" style={{ flex: '1 1 320px', maxWidth: '100%', minWidth: 0, objectFit: 'cover', maxHeight: 460 }} />}
       <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-        {s.title && <h2 className={T} style={h2}>{s.title}</h2>}
+        {s.title && <h2 className={T} style={h2()}>{s.title}</h2>}
         {s.text && <RichText text={s.text} root={root} go={go} />}
         {s.button_label && linkHref(s.link) && <ThemeLink link={s.link} root={root} go={go} className="shop-btn">{s.button_label}</ThemeLink>}
       </div>
@@ -151,7 +153,7 @@ function UspBar({ s }) {
   const { info } = useContext(ShopLook) || {};
   return (
     <section aria-label={tNL("Voordelen")} style={{ background: 'var(--shop-surface, #fafafa)', borderTop: '1px solid var(--shop-border, #e5e7eb)', borderBottom: '1px solid var(--shop-border, #e5e7eb)', marginBottom: 36 }}>
-      <ul style={{ ...wrap, margin: '0 auto', listStyle: 'none', display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap', padding: '12px 16px' }}>
+      <ul style={{ ...wrap, margin: '0 auto', listStyle: 'none', display: 'flex', gap: kies(24, '12px 40px'), justifyContent: kies('center', 'space-between'), flexWrap: 'wrap', padding: kies('12px 16px', '18px 16px') }}>
         {withSeasonUsp(s.items, info).map((it, i) => <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, fontWeight: 600 }}><ProIcon name={it.icon || 'check'} size={18} />{it.text}</li>)}
       </ul>
     </section>
@@ -166,33 +168,51 @@ function Newsletter({ api, s, cfg }) {
     try { const d = await api('/newsletter', { method: 'POST', body: { email: mail, consent, source: 'homepage', ...(interests.length ? { interests } : {}) } }); setMsg(d.message); setMail(''); setConsent(false); }
     catch (x) { setErr(true); setMsg(x.message); }
   };
-  return (
+  const kop = s.title || tNL("Blijf op de hoogte");
+  const veld = (stijl) => <input type="email" required autoComplete="email" value={mail} onChange={(e) => setMail(e.target.value)} placeholder={tNL("Je e-mailadres")} style={stijl} />;
+  const naam = <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{tNL("E-mailadres")}</span>;
+  const rest = (
+    <>
+      <InterestChoice cfg={mk} value={interests} onChange={setInterests} />
+      <label style={{ display: 'flex', gap: 10, fontSize: 13, marginTop: 10, alignItems: 'center', minHeight: 44, cursor: 'pointer' }}><input type="checkbox" style={{ width: 20, height: 20, flexShrink: 0, margin: 0 }} checked={consent} onChange={(e) => setConsent(e.target.checked)} required />{cfg.newsletter.consent_text}</label>
+      {msg && <p role={err ? 'alert' : 'status'} style={{ fontSize: 14, color: err ? '#991b1b' : 'inherit' }}>{msg}</p>}
+    </>
+  );
+  if (!nieuw()) return (
     <section style={{ ...wrap, textAlign: 'center', padding: '32px 16px', background: 'var(--shop-surface, #fafafa)', border: '1px solid var(--shop-border, #e5e7eb)' }}>
-      <h2 className={T} style={{ ...h2, marginBottom: 8 }}>{s.title || tNL("Blijf op de hoogte")}</h2>
+      <h2 className={T} style={{ ...h2(), marginBottom: 8 }}>{kop}</h2>
       {s.text && <p style={{ color: 'var(--shop-muted, #4b5563)', marginTop: 0 }}>{s.text}</p>}
       <form onSubmit={submit} style={{ maxWidth: 460, margin: '0 auto', textAlign: 'left' }}>
         <div style={{ display: 'flex', gap: 8 }}>
-          <label style={{ flex: 1 }}><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{tNL("E-mailadres")}</span>
-            <input type="email" required autoComplete="email" value={mail} onChange={(e) => setMail(e.target.value)} placeholder={tNL("Je e-mailadres")}
-              style={{ width: '100%', boxSizing: 'border-box', border: '1px solid var(--shop-border, #e5e7eb)', padding: '10px 12px', fontSize: 16, background: 'var(--shop-bg, #fff)', color: 'var(--shop-text, #111)' }} /></label>
+          <label style={{ flex: 1 }}>{naam}{veld({ width: '100%', boxSizing: 'border-box', border: '1px solid var(--shop-border, #e5e7eb)', padding: '10px 12px', fontSize: 16, background: 'var(--shop-bg, #fff)', color: 'var(--shop-text, #111)' })}</label>
           <button type="submit" className="shop-btn">{tNL("Aanmelden")}</button>
         </div>
-        <InterestChoice cfg={mk} value={interests} onChange={setInterests} />
-        <label style={{ display: 'flex', gap: 10, fontSize: 13, marginTop: 10, alignItems: 'center', minHeight: 44, cursor: 'pointer' }}><input type="checkbox" style={{ width: 20, height: 20, flexShrink: 0, margin: 0 }} checked={consent} onChange={(e) => setConsent(e.target.checked)} required />{cfg.newsletter.consent_text}</label>
-        {msg && <p role={err ? 'alert' : 'status'} style={{ fontSize: 14, color: err ? '#991b1b' : 'inherit' }}>{msg}</p>}
+        {rest}
       </form>
+    </section>
+  );
+  return (
+    <section className="shop-nieuwsbrief" style={wrap}>
+      <div className="shop-nieuwsbrief-in">
+        <div>
+          <h2 className={T} style={{ margin: 0 }}>{kop}</h2>
+          {s.text && <p className="shop-intro" style={{ margin: '12px 0 0' }}>{s.text}</p>}
+        </div>
+        <form onSubmit={submit}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <label style={{ flex: 1 }}>{naam}{veld(input)}</label>
+            <button type="submit" className="shop-btn">{tNL("Aanmelden")}</button>
+          </div>
+          {rest}
+        </form>
+      </div>
     </section>
   );
 }
 function SingleList({ api, s, go, ProductGrid }) {
-  const [d, setD] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    api(`/widgets/list/${encodeURIComponent(s.list)}?limit=${s.limit || 8}${s.title ? `&title=${encodeURIComponent(s.title)}` : ''}`).then((x) => { if (alive) setD(x); }).catch(() => { if (alive) setD(null); });
-    return () => { alive = false; };
-  }, [api, s.list, s.limit, s.title]);
-  if (!d?.products?.length) return null;
-  return <section style={wrap}><h2 className={T} style={h2}>{s.title || d.title}</h2><ProductGrid items={d.products} go={go} /></section>;
+  const [products, , aangevuld, naam] = useRijProducten(api, { type: 'list', value: s.list }, s.limit || 8);
+  if (!products.length) return null;
+  return <section style={wrap}><h2 className={T} style={h2()}>{aangevuld ? tNL("Uitgelicht") : s.title || naam}</h2><ProductGrid items={products} go={go} /></section>;
 }
 
 /**
@@ -203,7 +223,6 @@ function SingleList({ api, s, go, ProductGrid }) {
 export function SectionList({ sections, api, go, root, wcfg, ProductGrid, renderCatalog = null, allowH1 = true, beforeTail = null, scope = 'home' }) {
   // Spotlight met merk-/categorieblok erna → één rij (stijl High-end, proKit.groupHeroSections).
   const list = groupHeroSections((sections || []).filter((s) => s && s.enabled !== false));
-  const klaar = useStijlen([].filter(Boolean));
   const firstHero = list.findIndex((s) => s.type === 'hero');
   // beforeTail (bv. de knop "Alle producten"): vóór de nieuwsbrief(en) onderaan, anders helemaal aan het eind.
   let tailAt = list.length;
@@ -241,19 +260,18 @@ export function SectionList({ sections, api, go, root, wcfg, ProductGrid, render
             return renderProSection(sec, i, { api, root, go });
           case 'widgets': return s.source === 'list' && s.list
             ? <SingleList key={k} api={api} s={s} go={go} ProductGrid={ProductGrid} />
-            : <section key={k} style={wrap}>{s.title && <h2 className={T} style={h2}>{s.title}</h2>}<WidgetRows api={api} page="home" go={go} /></section>;
-          case 'rich_text': return <section key={k} style={{ ...wrap, maxWidth: 760 }}>{s.title && <h2 className={T} style={{ ...h2, textAlign: s.align || 'left' }}>{s.title}</h2>}<RichText text={s.text} root={root} go={go} align={s.align} /></section>;
+            : <section key={k} style={wrap}>{s.title && <h2 className={T} style={h2()}>{s.title}</h2>}<WidgetRows api={api} page="home" go={go} /></section>;
+          case 'rich_text': return <section key={k} style={{ ...wrap, maxWidth: 760 }}>{s.title && <h2 className={T} style={{ ...h2(), textAlign: s.align || 'left' }}>{s.title}</h2>}<RichText text={s.text} root={root} go={go} align={s.align} /></section>;
           case 'category_tiles': case 'brand_tiles': case 'promo_banner': case 'product_carousel': case 'blog_posts':
             return renderStoreSection(sec, i, { api, root, go, ProductGrid, first: allowH1 && i === 0 && sec.type === 'promo_banner' && !list.some((x) => x.type === 'hero') });
           case 'beauty_test': case 'beauty_routine': case 'beauty_inci':
             return <StijlSectie key={k} stijl="beauty">{(m) => m.renderBeautySection(sec, i, { api, root, go })}</StijlSectie>;
           case 'keuzehulp': return <Keuzehulp key={k} s={s} api={api} go={go} />;
           case 'ugc_gallery': return <UgcGallery key={k} api={api} go={go} root={root} placement="gallery" title={s.title || null} text={s.text || null} limit={s.limit || null} layout={s.layout} />;
-          case 'catalog': return renderCatalog ? <section key={k} style={wrap}>{s.title && <h2 className={T} style={h2}>{s.title}</h2>}{renderCatalog({ embedded: list.length > 1 })}</section> : null;
+          case 'catalog': return renderCatalog ? <section key={k} style={wrap}>{s.title && <h2 className={T} style={h2()}>{s.title}</h2>}{renderCatalog({ embedded: list.length > 1 })}</section> : null;
           default: return null;
         }
   };
-  if (!klaar) return null;
   return (
     <>
       {list.map((sec, i) => (beforeTail && i === tailAt
@@ -278,7 +296,8 @@ export default function HomeSections({ sections, api, go, root, wcfg, ProductGri
       {!hasH1 && title && <h1 className="shop-sr-only">{title}</h1>}
       <SectionList sections={list} api={api} go={go} root={root} wcfg={wcfg} ProductGrid={ProductGrid} renderCatalog={renderCatalog}
         beforeTail={!list.some((s) => s.type === 'catalog') && (
-          <div key="alle-producten" className="shop-home-all" style={{ textAlign: 'center', margin: '8px 0 40px' }}><ThemeLink link={{ type: 'all' }} root={root} go={go} className="shop-btn">{tNL("Alle producten")}</ThemeLink></div>
+          nieuw() ? <Afdelingen key="alle-producten" api={api} root={root} go={go} />
+            : <div key="alle-producten" className="shop-home-all" style={{ textAlign: 'center', margin: '8px 0 40px' }}><ThemeLink link={{ type: 'all' }} root={root} go={go} className="shop-btn">{tNL("Alle producten")}</ThemeLink></div>
         )} />
       {list.length === 0 && <p style={{ ...wrap, color: 'var(--shop-muted, #4b5563)' }}>{tNL('Welkom')}</p>}
     </div>

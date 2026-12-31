@@ -10,7 +10,10 @@ import { tNL, tNLt } from '../../../i18n/tNL';
 import { ShopLook, productImg } from './proKit';
 import { productPath } from '../productPath';
 import { productAlt, useDialog } from '../legal/a11y';
+import { fotoSoort } from './fotoSoort';
 import { BTY_KEYS, attrHref, imgAttrs, skinTestPlan, smallestOrderable, salePct } from './beautyKit';
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
+import { Vanaf } from './geld';
 
 const enc = encodeURIComponent;
 
@@ -174,11 +177,11 @@ export function RoutineSteps({ steps, products, go, current = null, onGo = null 
             {p && (
               <a href={`${root}${productPath(p)}`} className="shop-bty-stepcard"
                 onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onGo?.(); go(productPath(p)); }}>
-                <span className="shop-bty-stepcard-media">{productImg(p.image) && <img loading="lazy" decoding="async" width="96" height="120" {...imgAttrs(productImg(p.image), '84px')} alt={productAlt(p)} />}</span>
+                <span className="shop-bty-stepcard-media">{productImg(p.image) && <img onLoad={nieuw() ? fotoSoort : undefined} loading="lazy" decoding="async" width="96" height="120" {...imgAttrs(productImg(p.image), kies('84px', '(max-width: 800px) 128px, 400px'))} alt={productAlt(p)} />}</span>
                 <span className="shop-bty-stepcard-body">
                   {p.brand && <span className="shop-bty-card-brand">{p.brand}</span>}
                   <span className="shop-bty-card-title">{p.title}</span>
-                  <span className="shop-bty-card-price"><b data-sale={sale ? '1' : '0'}>{money(p.price)}</b>{sale && <s><span className="shop-sr-only">{tNL("Oude prijs")} </span>{money(p.list_price)}</s>}</span>
+                  <span className="shop-bty-card-price"><b data-sale={sale ? '1' : '0'}><Vanaf p={p} />{money(p.price)}</b>{sale && <s><span className="shop-sr-only">{tNL("Oude prijs")} </span>{money(p.list_price)}</s>}</span>
                 </span>
               </a>
             )}

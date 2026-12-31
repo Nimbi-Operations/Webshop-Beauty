@@ -3,6 +3,7 @@
 //    bezoeker dat vraagt, en een klasse voor tekst die alleen schermlezers lezen.
 //  - useDialog: een venster (maattabel, nieuwsbrief, foto) houdt de focus vast (Tab blijft binnen), sluit met
 //    Escape en zet de focus daarna terug waar hij was.
+//  - useSchuifFocus: een rij die opzij schuift en waar niets in te klikken valt, is met het toetsenbord te bereiken.
 //  - productAlt: beschrijving van een productfoto = productnaam + kleur (kleur niet dubbel als die al in de naam staat).
 //  - Tikdoelen en leesbaarheid: kleine links en knoppen (.shop-tap) zijn minstens 24px hoog, op een telefoon of
 //    aanraakscherm 44px. Daar zijn keuzelijsten en velden 16px (anders zoomt iOS in) en 44px hoog, en labels minstens 12px.
@@ -73,6 +74,26 @@ export function useDialog(open, close) {
       if (before && typeof before.focus === 'function' && document.contains(before)) before.focus();
     };
   }, [open]);
+  return ref;
+}
+
+/**
+ * Rij die op een telefoon opzij schuift, zonder link of knop erin (foto's, stappen): alleen als er iets te schuiven valt
+ * krijgt hij een tabstop, zodat de pijltjestoetsen werken (WCAG 2.1.1). Past alles in beeld, dan geen extra tabstop.
+ * Gebruik: const ref = useSchuifFocus(aantal); <div ref={ref} role="group" aria-label=…>. aantal: hoeveel erin staat, opnieuw meten als dat verandert.
+ */
+export function useSchuifFocus(aantal = 0) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const zet = () => { if (el.scrollWidth > el.clientWidth + 1) el.setAttribute('tabindex', '0'); else el.removeAttribute('tabindex'); };
+    zet();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const kijk = new ResizeObserver(zet);
+    kijk.observe(el);
+    return () => kijk.disconnect();
+  }, [aantal]);
   return ref;
 }
 

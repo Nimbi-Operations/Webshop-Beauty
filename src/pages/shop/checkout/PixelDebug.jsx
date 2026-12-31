@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { tNL } from '../../../i18n/tNL';
 import { getPixelDebug, onPixelDebug, onConsentChange, isPixelDebug } from './consent';
+import { nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 const panel = { position: 'fixed', right: 12, bottom: 12, zIndex: 80, width: 340, maxHeight: '50vh', overflow: 'auto', background: '#111', color: '#f9fafb',
   font: '12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace', padding: 10, boxShadow: '0 6px 24px rgba(0,0,0,.3)' };
@@ -29,7 +30,7 @@ export default function PixelDebug() {
         <b>{tNL("Pixels testen")}</b>
         <button type="button" onClick={() => setClosed(true)} style={{ background: 'none', border: 0, color: '#f9fafb', cursor: 'pointer' }} aria-label={tNL("Sluiten")}>×</button>
       </div>
-      <div>{tNL("Toestemming")}: {c.decided ? `${tNL("statistieken")} ${c.analytics ? '✓' : '–'} · ${tNL("marketing")} ${c.marketing ? '✓' : '–'}` : tNL("nog niet gekozen")}</div>
+      <div>{tNL("Toestemming")}: {c.decided ? (nieuw() ? `${tNL("statistieken")} ${c.analytics ? '✓' : '–'}, ${tNL("marketing")} ${c.marketing ? '✓' : '–'}` : `${tNL("statistieken")} ${c.analytics ? '✓' : '–'} · ${tNL("marketing")} ${c.marketing ? '✓' : '–'}`) : tNL("nog niet gekozen")}</div>
       <div>{tNL("Ingesteld")}: {snap.pixels.join(', ') || '–'}</div>
       <div>{tNL("Geladen")}: {snap.loaded.join(', ') || '–'}</div>
       <div style={{ marginTop: 6, borderTop: '1px solid #374151', paddingTop: 6 }}>

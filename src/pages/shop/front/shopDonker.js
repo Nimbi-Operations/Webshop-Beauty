@@ -12,6 +12,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { lsGet, lsSet } from '../../../utils/safeStorage';
 import { startDonkerVlakken } from '../../../utils/donkerThema';
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const KEY = 'nimbi.shop.donker';
 const EVENT = 'nimbi:shop-donker';
@@ -48,7 +49,7 @@ export function useShopDonkerActief() {
     if (!aan) return undefined;
     const root = document.documentElement;
     root.classList.add(SHOP_DONKER_KLASSE);
-    const stop = startDonkerVlakken();
+    const stop = nieuw() ? startDonkerVlakken('button,.shop-pdp-prijs') : startDonkerVlakken(); // koopknop en prijskaartje blijven licht: die moeten opvallen
     return () => { root.classList.remove(SHOP_DONKER_KLASSE); stop(); };
   }, [aan]);
   return aan;
@@ -59,9 +60,14 @@ const OM = 'invert(1) hue-rotate(180deg) brightness(.92)';
 const TERUG = 'brightness(1.087) hue-rotate(180deg) invert(1)';
 const BEELD = 'img,video,canvas,picture,iframe,[style*="background-image: url"]';
 
-export const SHOP_DONKER_CSS = `
+// Nieuwe vorm: ook een kleurstip is beeld (wit blijft wit), en een productfoto met wit eromheen is iets zachter en heeft een ronde hoek.
+const EXTRA = `${ROOT} [data-kleur]:not([data-nd-donker] *){filter:invert(1) hue-rotate(180deg)}
+${ROOT} main :is(a,button,li,figure,div,span)>img:not([data-shop-logo]):not([data-nd-donker] *){filter:invert(1) hue-rotate(180deg) brightness(.9);border-radius:max(var(--v-foto-hoek,0px),6px)}
+`;
+
+export const shopDonkerCss = () => `
 ${ROOT}{filter:${OM};background:#fff}
 ${ROOT} :is(${BEELD}):not([data-shop-logo]):not(:is([data-nd-donker],picture) *){filter:invert(1) hue-rotate(180deg)}
 ${ROOT} [data-nd-donker$="r"]{position:relative}
-${ROOT} [data-nd-donker^="a"]::after,${ROOT} [data-nd-donker^="b"]::before{content:"";position:absolute;inset:0;pointer-events:none;-webkit-backdrop-filter:${TERUG};backdrop-filter:${TERUG}}
-`;
+${ROOT} [data-nd-donker^="a"]::after,${ROOT} [data-nd-donker^="b"]::before{content:"";position:absolute;inset:0;${kies('', 'z-index:3;')}pointer-events:none;-webkit-backdrop-filter:${TERUG};backdrop-filter:${TERUG}}
+${kies('', EXTRA)}`;

@@ -1,4 +1,4 @@
-// Meten welke banner omzet oplevert (webshop/marketing/promotions.js in de backend).
+// Meten welke banner omzet oplevert.
 //
 // - Elke sectie of banner op de homepage en in CMS-pagina's heeft een stabiele id (<scope>:<sectie-id>).
 // - view_promotion: één keer per sessie per banner zodra hij voor de helft in beeld is; select_promotion: elke

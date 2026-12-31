@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { safeImg } from './themeKit';
 import { tShop } from './shopTexts';
+import { kies } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const enc = encodeURIComponent;
 const caches = new WeakMap();
@@ -41,7 +42,7 @@ export function useLoad(api, key, load) {
 }
 
 // ── Producten uit een bron ───────────────────────────────────────────────────
-/** API-pad voor { type, value } (zie backend theme.js PRODUCT_SOURCES). */
+/** API-pad voor { type, value }. */
 export function sourceUrl(src, limit = 12) {
   if (!src?.type) return null;
   const v = String(src.value || '');
@@ -54,7 +55,7 @@ export function sourceUrl(src, limit = 12) {
     default: return null;
   }
 }
-/** "Shop alles"-link bij een bron (zelfde als de backend sourceLink). */
+/** "Shop alles"-link bij een bron. */
 export function sourceLink(src) {
   if (!src) return { type: 'all' };
   switch (src.type) {
@@ -66,12 +67,32 @@ export function sourceLink(src) {
     default: return { type: 'all' };
   }
 }
-/** Producten van een bron (lijst); bij een fout een lege lijst. */
+/** Producten van een bron: [producten, klaar, naam van de lijst]; bij een fout een lege lijst. */
 export function useSourceProducts(api, src, limit = 12) {
   const url = sourceUrl(src, limit);
   if (url) vooraf(api, `p|${url}`, url);
   const [d, ready] = useLoad(api, url ? `p|${url}` : null, () => api(url));
-  return [Array.isArray(d?.products) ? d.products : [], ready || !url];
+  return [Array.isArray(d?.products) ? d.products : [], ready || !url, d?.title || null];
+}
+// Lijsten die op verkoop of beoordelingen steunen: in een jonge winkel staan er maar een paar producten in, of geen.
+const OP_VERKOOP = ['bestsellers', 'trending', 'top_rated'];
+export const RIJ_MINSTENS = 4;
+export const opVerkoop = (lijst) => OP_VERKOOP.includes(lijst);
+/**
+ * Producten voor een rij. Een te korte rij bestsellers, trending of best beoordeeld wordt aangevuld met andere producten uit
+ * de winkel. aangevuld = true: de rij mag dan niet meer "Bestsellers" heten. Is er niets om mee aan te vullen: geen rij.
+ * → [producten, klaar, aangevuld, naam van de lijst]
+ */
+export function useRijProducten(api, src, limit = 12) {
+  const [eigen, klaar, naam] = useSourceProducts(api, src, limit);
+  const kort = klaar && src?.type === 'list' && opVerkoop(src.value) && eigen.length < RIJ_MINSTENS;
+  const url = `/products?limit=${limit}`;
+  const [d, bij] = useLoad(api, kort ? `p|${url}` : null, () => api(url));
+  if (!kort) return [eigen, klaar, false, naam];
+  if (!bij) return [[], false, true];
+  const refs = new Set(eigen.map((p) => p.ref));
+  const alles = [...eigen, ...(Array.isArray(d?.products) ? d.products : []).filter((p) => !refs.has(p.ref) && p.in_stock !== false)].slice(0, limit);
+  return [alles.length < RIJ_MINSTENS ? [] : alles, true, true];
 }
 /** Eerste bruikbare productfoto (https of eigen bestand), of null. */
 export const firstImage = (products, skip = 0) => (products || []).map((p) => safeImg(p?.image)).filter(Boolean)[skip] || null;
@@ -85,10 +106,14 @@ export function linkSource(link) {
   if (merk) { try { return { type: 'brand', value: decodeURIComponent(merk[1]) }; } catch { return null; } }
   return null;
 }
-/** Automatische productfoto bij een bron (6 producten ophalen, eerste met beeld). */
-export function useAutoImage(api, src, enabled = true) {
-  const [products] = useSourceProducts(api, enabled ? src : null, 6);
-  return firstImage(products);
+// Een sok, bikini of prullenbak zegt weinig over een hele afdeling: zulke soorten alleen als er niets anders is.
+const BIJZAAK = /ondermode|ondergoed|sokken|lingerie|badmode|bikini|pyjama|nachtmode|badjas|huishoud|prullenbak/i;
+/** Automatische productfoto bij een bron: de eerste met beeld, in de nieuwe vorm liefst een product dat de afdeling laat zien. */
+export function useAutoImage(api, src, enabled = true, nr = 0) {
+  const [products] = useSourceProducts(api, enabled ? src : null, kies(6, 24));
+  const eigen = BIJZAAK.test(src?.value || ''); // de afdeling gaat zelf over sokken of badmode
+  const typisch = kies(products, eigen ? products : products.filter((p) => !BIJZAAK.test(`${p.category || ''} ${p.title || ''}`)));
+  return kies(firstImage(products), firstImage(typisch, nr) || firstImage(typisch) || firstImage(products));
 }
 
 // ── Merken, categorieën, blog ────────────────────────────────────────────────

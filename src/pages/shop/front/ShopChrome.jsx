@@ -11,6 +11,8 @@ import { ProAnnouncement, ProFooter, ProDrawerLinks } from './ProChrome'; // sti
 import { ProIcon } from './ProIcons';
 import { uitStijl } from './stijlen'; // stijlen per branche, los geladen
 import { returnCheckText } from '../levering';
+import { PAY_LABEL } from './Kassa';
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const BeautyFooter = uitStijl('beauty', 'BeautyFooter');
 
@@ -88,7 +90,8 @@ export function useShopHead(path, { title, noindex = false } = {}) {
   const [first] = useState(path);
   useEffect(() => {
     if (path === first) return;
-    document.querySelectorAll('[data-nimbi-ssr]').forEach((n) => n.remove());
+    // De titel blijft staan (dan van de winkel): document.title schrijft in ditzelfde element, dus weghalen maakt het tabblad leeg.
+    document.querySelectorAll('[data-nimbi-ssr]').forEach((n) => (n.nodeName === 'TITLE' ? n.removeAttribute('data-nimbi-ssr') : n.remove()));
   }, [path, first]);
   useEffect(() => { if (title) document.title = title; }, [title]);
   useEffect(() => {
@@ -138,7 +141,7 @@ export function AnnouncementBar({ theme, root, go, slug }) {
 }
 
 // ── Kop met menu ─────────────────────────────────────────────────────────────
-const MENU_LINK = { color: 'var(--shop-text, #111)', textDecoration: 'none', fontSize: 15, fontWeight: 600 };
+const MENU_LINK = { color: 'var(--shop-text, #111)', textDecoration: 'none', fontSize: 'var(--v-menu, 15px)', fontWeight: 'var(--v-menu-dik, 600)', letterSpacing: 'var(--v-menu-spatie, normal)' };
 const MENU_TIK = { display: 'block', padding: '13px 0' }; // menu op een telefoon: de hele regel is het tikdoel (44px)
 const PRO_MENU_LINK = { color: 'var(--shop-text, #111)', textDecoration: 'none', fontSize: 14, fontWeight: 500, letterSpacing: '.01em' };
 function MegaPanel({ item, root, go, close, mega }) {
@@ -167,6 +170,7 @@ function MegaPanel({ item, root, go, close, mega }) {
 /** Link naar een CMS-pagina: het eigen pad van de server (/pagina/…, /deal/…, /merk/…), anders /pagina/<slug>. */
 const pageLink = (pg) => (typeof pg.url === 'string' && /^\/(pagina|deal|merk)\/[^/\s]+$/.test(pg.url) ? { type: 'url', value: pg.url } : { type: 'page', value: pg.slug });
 
+const blogLeeg = (pages) => !!pages && !pages.blog?.length;
 /** Menu-items: die van het thema, plus (instelbaar) een groot categoriemenu, de pagina's met "in menu" en de blog. */
 export function useMenuItems(theme, { pages, categories }) {
   return useMemo(() => {
@@ -183,7 +187,8 @@ export function useMenuItems(theme, { pages, categories }) {
     }
     if (theme.menus.show_pages !== false) for (const pg of pages?.menu || []) items.push({ id: `p-${pg.slug}`, label: pg.title, link: pageLink(pg), children: [] });
     if (theme.menus.show_blog !== false && pages?.blog?.length) items.push({ id: 'blog', label: tNL("Blog"), link: { type: 'blog' }, children: [] });
-    return items;
+    // Nog geen berichten: geen link naar een lege blog, ook niet als de winkel hem zelf in het menu zette.
+    return (nieuw() && blogLeeg(pages) ? items.filter((x) => x.link?.type !== 'blog') : items);
   }, [theme, pages, categories]);
 }
 
@@ -246,11 +251,10 @@ export function ShopHeader({ theme, shop, root, go, menu, search, tools, icons =
   const menuBtn = menu.length > 0 && (pro
     ? <button type="button" className="shop-mobile-only shop-pro-round" aria-expanded={drawer} aria-controls="shop-drawer" aria-label={drawer ? tNL("Menu sluiten") : tNL("Menu openen")}
       onClick={() => setDrawer((x) => !x)}><ProIcon name={drawer ? 'close' : 'menu'} /></button>
-    : <button type="button" className="shop-mobile-only" aria-expanded={drawer} aria-controls="shop-drawer" onClick={() => setDrawer((x) => !x)}
-      style={{ background: 'none', border: '1px solid var(--shop-border, #e5e7eb)', padding: '6px 10px', minHeight: 44, cursor: 'pointer', color: 'var(--shop-text, #111)' }}>{drawer ? tNL("Sluiten") : tNL("Menu")}</button>);
+    : <button type="button" className={kies("shop-mobile-only", "shop-mobile-only shop-kruis")} aria-expanded={drawer} aria-controls="shop-drawer" aria-label={drawer ? tNL("Sluiten") : tNL("Menu")} onClick={() => setDrawer((x) => !x)} style={(nieuw() ? { marginLeft: -10 } : { background: 'none', border: '1px solid var(--shop-border, #e5e7eb)', padding: '6px 10px', minHeight: 44, cursor: 'pointer', color: 'var(--shop-text, #111)' })}>{nieuw() ? <ProIcon name={drawer ? 'close' : 'menu'} size={24} /> : drawer ? tNL("Sluiten") : tNL("Menu")}</button>);
   const linkLook = pro ? PRO_MENU_LINK : MENU_LINK;
   return (
-    <header className={pro ? 'shop-pro-header' : undefined} style={{ borderBottom: '1px solid var(--shop-border, #e5e7eb)', position: theme.layout.sticky_header ? 'sticky' : 'static', top: 0, background: 'var(--shop-bg, #fff)', zIndex: 5 }}>
+    <header className={pro ? 'shop-pro-header' : undefined} style={{ borderBottom: 'var(--v-koplijn, 1px solid var(--shop-border, #e5e7eb))', position: theme.layout.sticky_header ? 'sticky' : 'static', top: 0, background: 'var(--shop-bg, #fff)', zIndex: 5 }}>
       {pro ? (
         <div className="shop-pro-bar">
           {menuBtn}
@@ -269,9 +273,9 @@ export function ShopHeader({ theme, shop, root, go, menu, search, tools, icons =
           </div>
         </>
       ) : (
-        <div style={{ maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto', padding: '14px 16px', display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', ...(centered ? { justifyContent: 'center' } : {}) }}>
+        <div className={nieuw() ? "shop-klassiek" : undefined} style={{ maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto', padding: '14px 16px', display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', ...(centered ? { justifyContent: 'center' } : {}) }}>
           {menuBtn}
-          {centered ? <div style={{ flexBasis: '100%', display: 'flex', justifyContent: 'center' }}>{brand}</div> : brand}
+          {centered ? <div className={nieuw() ? "shop-klassiek-merk" : undefined} style={{ flexBasis: '100%', display: 'flex', justifyContent: 'center' }}>{brand}</div> : brand}
           {search}
           {tools}
         </div>
@@ -284,7 +288,7 @@ export function ShopHeader({ theme, shop, root, go, menu, search, tools, icons =
               const kids = (it.children || []).length > 0;
               const isOpen = open === it.id;
               // Uitgelicht (bijv. Sale): in de kortingskleur.
-              const look = it.highlight ? { ...linkLook, color: 'var(--shop-sale, #b91c1c)', fontWeight: 600 } : linkLook;
+              const look = it.highlight ? kies({ ...linkLook, color: 'var(--shop-sale, #b91c1c)', fontWeight: 600 }, { ...linkLook, color: 'var(--shop-sale, #b91c1c)' }) : linkLook;
               return (
                 <li key={it.id || it.label} className="shop-menu-item" style={{ position: it.mega ? 'static' : 'relative', padding: '4px 0' }}
                   onPointerEnter={(e) => hoverItem(e, kids ? it.id : null)}>
@@ -331,8 +335,6 @@ function MobileMenu({ items, root, go, close, depth = 0 }) {
 
 // ── Footer ───────────────────────────────────────────────────────────────────
 const SOCIAL_LABEL = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', pinterest: 'Pinterest', linkedin: 'LinkedIn', x: 'X', whatsapp: 'WhatsApp' };
-const PAY_LABEL = { ideal: 'iDEAL', bancontact: 'Bancontact', visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', paypal: 'PayPal', klarna: 'Klarna', applepay: 'Apple Pay',
-  googlepay: 'Google Pay', sepa: 'SEPA', in3: 'in3', riverty: 'Riverty', giftcard: tNL("Cadeaubon") };
 const footLink = { color: 'var(--shop-muted, #4b5563)', textDecoration: 'none', fontSize: 14 };
 export function ShopFooter({ theme, shop, info, pages, root, go, before = null, extraLinks = [], settings = null, api = null }) {
   const f = theme.footer;
@@ -349,6 +351,7 @@ export function ShopFooter({ theme, shop, info, pages, root, go, before = null, 
   const service = pageLinks.length || extraLinks.length ? { title: tNL("Klantenservice"), links: [...pageLinks, ...extraLinks] } : null;
   if (service && autoCols.length) cols.unshift(service); else if (service) cols.push(service);
   cols.push(...autoCols);
+  if (nieuw() && blogLeeg(pages)) cols.forEach((c, i) => { cols[i] = { ...c, links: (c.links || []).filter((l) => l.link?.type !== 'blog') }; });
   // Stijl High-end: kolomkoppen boven zware lijnen, contactblok, betaalmethoden en juridische regel onderaan.
   if (theme.layout?.footer === 'pro') {
     return <ProFooter f={f} shop={shop} info={info} cols={cols} legal={legal} ct={ct} socialCol={socialCol} root={root} go={go} before={before} settings={settings}
@@ -361,7 +364,7 @@ export function ShopFooter({ theme, shop, info, pages, root, go, before = null, 
   return (
     <footer className="shop-foot" style={{ borderTop: '1px solid var(--shop-border, #e5e7eb)', background: 'var(--shop-surface, #fafafa)', color: 'var(--shop-text, #111)', marginTop: 32 }}>
       {before}
-      <div style={{ maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto', padding: '32px 16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 28 }}>
+      <div className={kies(undefined, 'shop-voetkolommen')} style={{ maxWidth: 'var(--shop-max, 1180px)', margin: '0 auto', padding: '32px 16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 28 }}>
         {(f.about || ct.email || ct.phone || ct.address) && (
           <div>
             <div style={{ fontWeight: 700, marginBottom: 10 }}>{shop.name}</div>

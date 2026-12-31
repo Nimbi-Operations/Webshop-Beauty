@@ -1,4 +1,4 @@
-// Passkeys voor klantaccounts in de winkel (backend: agents/passkeys.js, alleen als de winkel het aan heeft).
+// Passkeys voor klantaccounts in de winkel (alleen als de winkel het aan heeft).
 //  - PasskeyLogin: knop "Inloggen met een passkey" boven het e-mailformulier (de browser kiest de passkey, zonder e-mailadres).
 //  - PasskeyList: in Mijn account passkeys toevoegen en verwijderen.
 // Browserkant met @simplewebauthn/browser (zit al in de frontend voor de Nimbi-login). De herkomst (window.location.origin)
@@ -9,7 +9,8 @@ import { startAuthentication, startRegistration, browserSupportsWebAuthn } from 
 import { tNL } from '../../../i18n/tNL';
 import { shopLocale } from '../front/shopTexts'; // datums in de taal van de bezoeker
 import { appConfirm } from '../../../components/ui/appDialog';
-import { SUB, LINE, OK, ghost, Err } from '../checkout/ui';
+import { SUB, LIJN, OK, ghost, Err } from '../checkout/ui';
+import { nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 const supported = () => { try { return browserSupportsWebAuthn(); } catch { return false; } };
 const cancelled = (e) => e?.name === 'NotAllowedError' || e?.name === 'AbortError';
@@ -26,7 +27,7 @@ function useEnabled(api) {
 }
 
 const btnStyle = { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '10px 16px',
-  background: 'var(--shop-bg, #fff)', color: 'var(--shop-text, #111)', border: `1px solid ${LINE}`, fontSize: 15, fontWeight: 500, cursor: 'pointer' };
+  background: 'var(--shop-bg, #fff)', color: 'var(--shop-text, #111)', border: LIJN, fontSize: 15, fontWeight: 500, cursor: 'pointer' };
 const KeyIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     <circle cx="8" cy="15" r="4" /><path d="M10.8 12.2 20 3M17 6l3 3M15 8l2 2" />
@@ -89,11 +90,11 @@ export function PasskeyList({ api, token }) {
   };
   return (
     <section style={{ marginTop: 24 }} aria-label={tNL("Passkeys")}>
-      <h2 style={{ fontSize: 18 }}>{tNL("Passkeys")}</h2>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL("Passkeys")}</h2>
       <p style={{ fontSize: 14, color: SUB, marginTop: 0 }}>{tNL("Log in met je vingerafdruk, gezicht of de pincode van je apparaat, zonder wachtwoord. Een passkey werkt alleen op deze winkel.")}</p>
       {items.map((p) => (
-        <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: `1px solid ${LINE}`, fontSize: 14 }}>
-          <span>{p.name || tNL("Passkey")} · {new Date(p.created_at).toLocaleDateString(shopLocale())}{p.last_used_at ? ` · ${tNL("laatst gebruikt")} ${new Date(p.last_used_at).toLocaleDateString(shopLocale())}` : ''}</span>
+        <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: LIJN, fontSize: 14 }}>
+          <span>{p.name || tNL("Passkey")}{nieuw() ? ", " : " · "}{new Date(p.created_at).toLocaleDateString(shopLocale())}{p.last_used_at ? (nieuw() ? `, ${tNL("laatst gebruikt")} ${new Date(p.last_used_at).toLocaleDateString(shopLocale())}` : ` · ${tNL("laatst gebruikt")} ${new Date(p.last_used_at).toLocaleDateString(shopLocale())}`) : ''}</span>
           <button type="button" style={ghost} onClick={() => remove(p)}>{tNL("Verwijderen")}</button>
         </div>
       ))}

@@ -3,12 +3,13 @@
 // bestelling in het klantaccount (?order=, ingelogd). Stap 1: wat je herroept (hele bestelling of artikelen),
 // naam en contactgegevens. Stap 2: controleren en de aparte knop "Herroeping bevestigen". Daarna de ontvangst met
 // datum en tijd; de bevestiging komt ook per e-mail. Verzonden artikelen worden een retour (retourportaal).
-// API: /api/store/<slug>/legal/withdrawal/* (backend legal/withdrawal.js).
+// API: /api/store/<slug>/legal/withdrawal/*.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { merchantHidden } from '../merchantVisibility';
-import { INK, SUB, LINE, btn, ghost, input, labelStyle, card, page, Err, Note, Field, splitError, dateTime, day } from './legalUi';
+import { INK, SUB, btn, ghost, input, labelStyle, card, page, Err, Note, Field, splitError, dateTime, day, LIJN, keuzeRegel } from './legalUi';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 const KEY = 'nimbi-withdraw-token';
 const session = {
@@ -35,21 +36,21 @@ function Lookup({ api, initialOrder, onFound }) {
   const fieldErr = (k) => (e.field === k ? e.text : null);
   return (
     <form onSubmit={submit} style={card} noValidate>
-      <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Zoek je bestelling")}</h2>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Zoek je bestelling")}</h2>
       <Field id="wd-order" name={tNL("Bestelnummer")} error={fieldErr('order_number')}>
         <input style={input} inputMode="numeric" autoComplete="off" value={f.order_number} onChange={set('order_number')} required />
       </Field>
       <fieldset style={{ border: 0, padding: 0, margin: '0 0 12px' }}>
         <legend style={labelStyle}>{tNL("Controle met")}</legend>
-        <label style={{ marginRight: 16, fontSize: 14 }}><input type="radio" name="wd-mode" checked={mode === 'email'} onChange={() => setMode('email')} /> {tNL("E-mailadres")}</label>
-        <label style={{ fontSize: 14 }}><input type="radio" name="wd-mode" checked={mode === 'address'} onChange={() => setMode('address')} /> {tNL("Postcode en huisnummer")}</label>
+        <label style={kies({ marginRight: 16, fontSize: 14 }, { ...keuzeRegel, padding: '8px 0' })}><input type="radio" name="wd-mode" checked={mode === 'email'} onChange={() => setMode('email')} /> {tNL("E-mailadres")}</label>
+        <label style={kies({ fontSize: 14 }, { ...keuzeRegel, padding: '8px 0' })}><input type="radio" name="wd-mode" checked={mode === 'address'} onChange={() => setMode('address')} /> {tNL("Postcode en huisnummer")}</label>
       </fieldset>
       {mode === 'email' ? (
         <Field id="wd-email" name={tNL("E-mailadres van je bestelling")} error={fieldErr('email')}>
           <input style={input} type="email" autoComplete="email" value={f.email} onChange={set('email')} required />
         </Field>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+        <div className={nieuw() ? "shop-veldrij" : undefined} style={nieuw() ? undefined : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
           <Field id="wd-postcode" name={tNL("Postcode")} error={fieldErr('postcode')}><input style={input} autoComplete="postal-code" value={f.postcode} onChange={set('postcode')} required /></Field>
           <Field id="wd-house" name={tNL("Huisnummer")} error={fieldErr('house_number')}><input style={input} value={f.house_number} onChange={set('house_number')} required /></Field>
         </div>
@@ -70,7 +71,7 @@ function Closed({ view, go }) {
         <>
           <p style={{ marginTop: 0 }}>{view.until ? tNLt`De herroepingstermijn van deze bestelling liep tot en met ${day(view.until)}. Herroepen via deze pagina kan daarom niet meer.` : tNL("De herroepingstermijn van deze bestelling is voorbij.")}</p>
           {/* Seizoensverlenging of landtermijn: de einddatum staat hierboven, het aantal dagen zou niet kloppen. */}
-          <p style={{ fontSize: 14, color: SUB }}>{view.term_extended && view.until ? tNL("Is er iets mis met een artikel, dan kun je een klacht melden of contact opnemen met de klantenservice.")
+          <p className={nieuw() ? "shop-klein" : undefined} style={nieuw() ? undefined : { fontSize: 14, color: SUB }}>{view.term_extended && view.until ? tNL("Is er iets mis met een artikel, dan kun je een klacht melden of contact opnemen met de klantenservice.")
             : tNLt`De termijn is ${view.days} dagen nadat je de artikelen hebt ontvangen. Is er iets mis met een artikel, dan kun je een klacht melden of contact opnemen met de klantenservice.`}</p>
           <button type="button" style={ghost} onClick={() => go('/contact')}>{tNL("Contact opnemen")}</button>
         </>
@@ -95,23 +96,23 @@ function Step1({ view, account, initial, onNext, busy, error }) {
   return (
     <form onSubmit={submit} noValidate>
       <div style={card}>
-        <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Stap 1 van 2: wat herroep je?")}</h2>
+        <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Stap 1 van 2: wat herroep je?")}</h2>
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="shop-sr-only">{tNL("Wat herroep je?")}</legend>
-          <label style={{ display: 'block', fontSize: 15, marginBottom: 8 }}><input type="radio" name="wd-scope" checked={scope === 'order'} onChange={() => setScope('order')} /> {tNL("De hele bestelling")}</label>
-          <label style={{ display: 'block', fontSize: 15 }}><input type="radio" name="wd-scope" checked={scope === 'items'} onChange={() => setScope('items')} /> {tNL("Alleen bepaalde artikelen")}</label>
+          <label style={kies({ display: 'block', fontSize: 15, marginBottom: 8 }, { ...keuzeRegel, padding: '8px 0' })}><input type="radio" name="wd-scope" checked={scope === 'order'} onChange={() => setScope('order')} /> {tNL("De hele bestelling")}</label>
+          <label style={kies({ display: 'block', fontSize: 15 }, { ...keuzeRegel, padding: '8px 0' })}><input type="radio" name="wd-scope" checked={scope === 'items'} onChange={() => setScope('items')} /> {tNL("Alleen bepaalde artikelen")}</label>
         </fieldset>
         {open.map((g) => (
-          <div key={g.merchant_id || 'shop'} style={{ borderTop: `1px solid ${LINE}`, marginTop: 14, paddingTop: 10 }}>
+          <div key={g.merchant_id || 'shop'} style={{ borderTop: LIJN, marginTop: 14, paddingTop: 10 }}>
             {g.merchant && !merchantHidden() && <div style={{ fontSize: 13, color: SUB, marginBottom: 6 }}>{g.merchant}</div>}
             <div style={{ fontSize: 13, color: SUB, marginBottom: 6 }}>{g.shipped ? (g.until ? tNLt`Herroepen kan tot en met ${day(g.until)}.` : '') : tNL("Nog niet verzonden.")}</div>
             {g.items.filter((i) => i.remaining > 0).map((i) => (
               <div key={i.item_id} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '6px 0' }}>
                 {i.image && <img src={i.image} alt="" style={{ width: 44, height: 56, objectFit: 'contain' }} />}
-                <div style={{ flex: 1, fontSize: 14 }}>{i.title}{i.variant ? <span style={{ color: SUB }}> · {i.variant}</span> : null}</div>
+                <div style={{ flex: 1, fontSize: 14 }}>{i.title}{i.variant ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{i.variant}</span> : null}</div>
                 {scope === 'items' ? (
                   <label style={{ fontSize: 13 }}><span className="shop-sr-only">{tNLt`Aantal ${i.title}`}</span>
-                    <select style={{ ...input, width: 72, padding: '6px 8px' }} value={qty[i.item_id] || 0} onChange={(ev) => setQty((x) => ({ ...x, [i.item_id]: Number(ev.target.value) }))}>
+                    <select style={kies({ ...input, width: 72, padding: '6px 8px' }, { ...input, width: 78, minHeight: 46, padding: '6px 10px' })} value={qty[i.item_id] || 0} onChange={(ev) => setQty((x) => ({ ...x, [i.item_id]: Number(ev.target.value) }))}>
                       {Array.from({ length: i.remaining + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
                     </select></label>
                 ) : <span style={{ fontSize: 14, color: SUB }}>× {i.remaining}</span>}
@@ -122,7 +123,7 @@ function Step1({ view, account, initial, onNext, busy, error }) {
         {fieldErr('lines') && <div role="alert" style={{ fontSize: 13, color: '#991b1b', marginTop: 8 }}>{fieldErr('lines')}</div>}
       </div>
       <div style={card}>
-        <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Je gegevens")}</h2>
+        <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Je gegevens")}</h2>
         <Field id="wd-name" name={tNL("Naam")} error={fieldErr('name')}><input style={input} autoComplete="name" value={c.name} onChange={set('name')} required /></Field>
         <Field id="wd-mail" name={tNL("E-mailadres")} hint={tNL("Hier sturen we de ontvangstbevestiging naartoe.")} error={fieldErr('email')}>
           <input style={input} type="email" autoComplete="email" value={c.email} onChange={set('email')} required />
@@ -141,11 +142,11 @@ function Step2({ preview, onConfirm, onBack, busy, error }) {
   return (
     <div>
       <div style={card}>
-        <h2 style={{ fontSize: 17, marginTop: 0 }}>{tNL("Stap 2 van 2: controleren en bevestigen")}</h2>
+        <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 17, marginTop: 0 }}>{tNL("Stap 2 van 2: controleren en bevestigen")}</h2>
         <p style={{ fontSize: 14, marginTop: 0 }}>{tNLt`Bestelling ${preview.order.number}`}</p>
         <p style={{ fontSize: 15, fontWeight: 600, margin: '10px 0 4px' }}>{preview.scope === 'order' ? tNL("Je herroept de hele bestelling:") : tNL("Je herroept deze artikelen:")}</p>
         <ul style={{ fontSize: 14, paddingLeft: 18, margin: '4px 0 12px' }}>
-          {preview.lines.map((l) => <li key={l.item_id}>{l.title}{l.variant ? ` · ${l.variant}` : ''} × {l.quantity}{l.shipped ? '' : ` · ${tNL("nog niet verzonden")}`}</li>)}
+          {preview.lines.map((l) => <li key={l.item_id}>{l.title}{l.variant ? kies(` · ${l.variant}`, `, ${l.variant}`) : ''} × {l.quantity}{l.shipped ? '' : kies(` · ${tNL("nog niet verzonden")}`, `, ${tNL("nog niet verzonden")}`)}</li>)}
         </ul>
         <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 14px', fontSize: 14, margin: 0 }}>
           <dt style={{ color: SUB }}>{tNL("Naam")}</dt><dd style={{ margin: 0 }}>{preview.contact.name}</dd>
@@ -154,7 +155,7 @@ function Step2({ preview, onConfirm, onBack, busy, error }) {
           {preview.contact.comment && <><dt style={{ color: SUB }}>{tNL("Opmerking")}</dt><dd style={{ margin: 0, whiteSpace: 'pre-line' }}>{preview.contact.comment}</dd></>}
         </dl>
       </div>
-      <p style={{ fontSize: 14, color: SUB }}>{tNL("Met de knop hieronder herroep je de overeenkomst. Je krijgt direct een ontvangstbevestiging per e-mail.")}</p>
+      <p className={nieuw() ? "shop-klein" : undefined} style={nieuw() ? undefined : { fontSize: 14, color: SUB }}>{tNL("Met de knop hieronder herroep je de overeenkomst. Je krijgt direct een ontvangstbevestiging per e-mail.")}</p>
       <Err text={e.text} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" style={{ ...btn, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={onConfirm}>{busy ? tNL("Bezig…") : tNL("Herroeping bevestigen")}</button>
@@ -169,12 +170,12 @@ function Done({ result, go }) {
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <div style={card}>
-      <h2 ref={ref} tabIndex={-1} style={{ fontSize: 18, marginTop: 0 }}>{tNL("Je herroeping is ontvangen")}</h2>
+      <h2 ref={ref} tabIndex={-1} className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18, marginTop: 0 }}>{tNL("Je herroeping is ontvangen")}</h2>
       <p style={{ fontSize: 15 }}>{tNLt`We hebben je herroeping ${result.number} ontvangen op ${dateTime(result.received_at)}.`}</p>
       <p style={{ fontSize: 14 }}>{tNLt`Je krijgt een ontvangstbevestiging per e-mail op ${result.email}.`}</p>
       {result.lines.some((l) => l.shipped) && <p style={{ fontSize: 14 }}>{tNL("Stuur de verzonden artikelen binnen 14 dagen terug. Hoe dat gaat, zie je bij je retour en in een aparte e-mail.")}</p>}
       {result.lines.some((l) => !l.shipped) && <p style={{ fontSize: 14 }}>{tNL("Artikelen die nog niet verzonden zijn, annuleert de winkel.")}</p>}
-      <p style={{ fontSize: 14, color: SUB }}>{tNL("Je krijgt het betaalde bedrag binnen 14 dagen terug. De winkel mag daarmee wachten tot de artikelen terug zijn of tot je laat zien dat je ze hebt teruggestuurd.")}</p>
+      <p className={nieuw() ? "shop-klein" : undefined} style={nieuw() ? undefined : { fontSize: 14, color: SUB }}>{tNL("Je krijgt het betaalde bedrag binnen 14 dagen terug. De winkel mag daarmee wachten tot de artikelen terug zijn of tot je laat zien dat je ze hebt teruggestuurd.")}</p>
       {result.portal_token && <button type="button" style={btn} onClick={() => go(`/retourneren?token=${encodeURIComponent(result.portal_token)}`)}>{result.needs_payment ? tNL("Naar je retour en het retourlabel") : tNL("Naar je retour")}</button>}
     </div>
   );
@@ -226,9 +227,9 @@ export default function Withdrawal({ api, token = null, account = null, query = 
   const restart = () => { session.set(null); setPortal(null); setView(null); setPreview(null); setDraft(null); setStep('lookup'); setErr(null); };
 
   return (
-    <div style={page}>
-      <h1 style={{ fontSize: 26, margin: '0 0 8px' }}>{tNL("Overeenkomst herroepen")}</h1>
-      <p style={{ fontSize: 15, color: INK, marginTop: 0 }}>{view?.intro || (view?.open && view.term_extended && view.until ? tNLt`Je kunt herroepen tot en met ${day(view.until)}, zonder een reden te geven. Dat doe je op deze pagina.`
+    <div style={page()}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 26, margin: '0 0 8px' }}>{tNL("Overeenkomst herroepen")}</h1>
+      <p className={nieuw() ? "shop-intro" : undefined} style={nieuw() ? undefined : { fontSize: 15, color: INK, marginTop: 0 }}>{view?.intro || (view?.open && view.term_extended && view.until ? tNLt`Je kunt herroepen tot en met ${day(view.until)}, zonder een reden te geven. Dat doe je op deze pagina.`
         : tNLt`Je kunt je bestelling binnen ${view?.days || 14} dagen na ontvangst herroepen, zonder een reden te geven. Dat doe je op deze pagina.`)}</p>
       {step === 'lookup' && <Lookup api={api} initialOrder={orderParam} onFound={found} />}
       {view && step !== 'lookup' && step !== 'done' && (
@@ -239,8 +240,8 @@ export default function Withdrawal({ api, token = null, account = null, query = 
       {step === 'done' && result && <Done result={result} go={go} />}
       {view?.withdrawals?.length > 0 && step !== 'done' && (
         <div style={{ ...card, background: 'transparent' }}>
-          <h2 style={{ fontSize: 15, marginTop: 0 }}>{tNL("Eerdere herroepingen voor deze bestelling")}</h2>
-          <ul style={{ fontSize: 14, paddingLeft: 18, margin: 0 }}>{view.withdrawals.map((w) => <li key={w.number}>{w.number} · {dateTime(w.received_at)}</li>)}</ul>
+          <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 15, marginTop: 0 }}>{tNL("Eerdere herroepingen voor deze bestelling")}</h2>
+          <ul style={{ fontSize: 14, paddingLeft: 18, margin: 0 }}>{view.withdrawals.map((w) => <li key={w.number}>{w.number}{nieuw() ? ", " : " · "}{dateTime(w.received_at)}</li>)}</ul>
         </div>
       )}
     </div>

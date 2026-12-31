@@ -1,5 +1,5 @@
 // Stijl Beauty en verzorging (layout 'beauty'): pure hulpjes voor kaarten, productpagina, categoriekop en secties.
-// Geen API-verzoeken, geen DOM: los te testen (beautyKit.test.js). Inhoud en prijs per 100 ml/g, kenmerken uit de
+// Geen API-verzoeken, geen DOM: los te testen. Inhoud en prijs per 100 ml/g, kenmerken uit de
 // feed (huidtype, finish, ingrediënten...), het kruimelpad uit de categorieboom en kortingen.
 
 import { tNL, tNLt } from '../../../i18n/tNL';

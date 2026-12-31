@@ -1,4 +1,4 @@
-// Express-knoppen (F7). "Direct kopen" op de productpagina: een aparte winkelwagen met alleen dit
+// Express-knoppen. "Direct kopen" op de productpagina: een aparte winkelwagen met alleen dit
 // artikel en meteen naar afrekenen (de gewone winkelwagen blijft staan). "Snel afrekenen" in de
 // winkelwagen voor ingelogde klanten: één bevestigingsstap met standaardadres en vorige betaalmethode.
 // ExpressPayButtons: Apple Pay en Google Pay op de productpagina en in de winkelwagen (alleen als de winkel ze

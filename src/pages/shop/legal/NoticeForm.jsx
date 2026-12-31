@@ -2,11 +2,12 @@
 // (?ref=&url=), en in de footer. Reden, toelichting, exacte plek (webadres), naam en e-mail (niet verplicht bij
 // seksueel misbruik van kinderen) en een verklaring te goeder trouw. Daarna het nummer van de melding; met
 // e-mailadres ook een ontvangstbevestiging per mail. Het besluit met motivering volgt per mail (beheer: Webshop >
-// Meldingen). API: /api/store/<slug>/legal/notices (backend legal/notices.js).
+// Meldingen). API: /api/store/<slug>/legal/notices.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
-import { SUB, btn, input, card, page, Err, Field, splitError } from './legalUi';
+import { btn, input, card, page, Err, Field, splitError, keuzeRegel, SUB } from './legalUi';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 /** Soorten meldingen (codes van de backend) met vertaalbare namen. */
 export const CATEGORY_LABELS = {
@@ -49,8 +50,8 @@ export default function NoticeForm({ api, query = null }) {
   const fieldErr = (k) => (se.field === k ? se.text : null);
   if (done) {
     return (
-      <div style={page}>
-        <h1 ref={doneRef} tabIndex={-1} style={{ fontSize: 26 }}>{tNL("Je melding is ontvangen")}</h1>
+      <div style={page()}>
+        <h1 ref={doneRef} tabIndex={-1} className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 26 }}>{tNL("Je melding is ontvangen")}</h1>
         <div style={card}>
           <p style={{ marginTop: 0 }}>{tNLt`Het nummer van je melding is ${done.number}.`}</p>
           <p style={{ fontSize: 14 }}>{done.confirmation ? tNL("Je krijgt een ontvangstbevestiging per e-mail. Ons besluit en de reden daarvan sturen we ook per e-mail.") : tNL("Je hebt geen e-mailadres opgegeven, dus we kunnen je niet laten weten wat we besluiten.")}</p>
@@ -59,9 +60,9 @@ export default function NoticeForm({ api, query = null }) {
     );
   }
   return (
-    <div style={page}>
-      <h1 style={{ fontSize: 26, margin: '0 0 8px' }}>{tNL("Illegale inhoud melden")}</h1>
-      <p style={{ fontSize: 15, marginTop: 0 }}>{form?.intro || tNL("Zie je in deze winkel een product of inhoud die volgens jou in strijd is met de wet? Meld het hier. We bekijken elke melding en laten je weten wat we besluiten.")}</p>
+    <div style={page()}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 26, margin: '0 0 8px' }}>{tNL("Illegale inhoud melden")}</h1>
+      <p className={nieuw() ? "shop-intro" : undefined} style={nieuw() ? undefined : { fontSize: 15, marginTop: 0 }}>{form?.intro || tNL("Zie je in deze winkel een product of inhoud die volgens jou in strijd is met de wet? Meld het hier. We bekijken elke melding en laten je weten wat we besluiten.")}</p>
       <form onSubmit={submit} style={card} noValidate>
         <Field id="nt-cat" name={tNL("Waar gaat je melding over?")} error={fieldErr('category')}>
           <select style={input} value={f.category} onChange={set('category')} required>
@@ -82,7 +83,7 @@ export default function NoticeForm({ api, query = null }) {
           <input style={input} type="email" autoComplete="email" value={f.email} onChange={set('email')} required={!anonymous} />
         </Field>
         <div style={{ marginBottom: 14 }}>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+          <label style={kies({ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }, keuzeRegel)}>
             <input type="checkbox" checked={f.good_faith} onChange={set('good_faith')} aria-describedby={fieldErr('good_faith') ? 'nt-gf-err' : undefined} aria-invalid={fieldErr('good_faith') ? 'true' : undefined} />
             <span>{tNL("Ik verklaar dat de informatie in deze melding juist en volledig is en dat ik deze melding te goeder trouw doe.")}</span>
           </label>
@@ -90,7 +91,7 @@ export default function NoticeForm({ api, query = null }) {
         </div>
         <Err text={se.field ? null : se.text} />
         <button type="submit" style={{ ...btn, opacity: busy ? 0.6 : 1 }} disabled={busy}>{busy ? tNL("Bezig…") : tNL("Melding versturen")}</button>
-        <p style={{ fontSize: 12, color: SUB, marginBottom: 0 }}>{tNL("We gebruiken je naam en e-mailadres alleen om deze melding af te handelen. De winkelier krijgt je gegevens niet.")}</p>
+        <p className={nieuw() ? "shop-klein" : undefined} style={kies({ fontSize: 12, color: SUB, marginBottom: 0 }, { marginBottom: 0 })}>{tNL("We gebruiken je naam en e-mailadres alleen om deze melding af te handelen. De winkelier krijgt je gegevens niet.")}</p>
       </form>
     </div>
   );

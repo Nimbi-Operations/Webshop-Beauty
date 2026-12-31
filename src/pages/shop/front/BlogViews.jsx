@@ -8,7 +8,9 @@ import { tNL, tNLt } from '../../../i18n/tNL';
 import { CmsHtml, PageProducts } from './CmsViews';
 import { BlogCard, PostMeta } from './BlogCard';
 import { safeImg } from './themeKit';
+import { LeegBlad } from './Blad'; // nog geen berichten
 import { useBlogPosts, relatedPosts, longDate } from './storeData';
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const SUB = 'var(--shop-muted, #6b7280)';
 const LINE = 'var(--shop-border, #e5e7eb)';
@@ -23,8 +25,9 @@ export function tagCloud(posts) {
   for (const p of posts || []) for (const t of p.tags || []) { const k = String(t).toLowerCase(); const e = n.get(k) || { tag: t, count: 0 }; e.count += 1; n.set(k, e); }
   return [...n.values()].sort((a, b) => b.count - a.count || String(a.tag).localeCompare(String(b.tag))).slice(0, 12).map((x) => x.tag);
 }
-const chip = (on) => ({ border: `1px solid ${on ? 'var(--shop-text, #111)' : LINE}`, background: on ? 'var(--shop-text, #111)' : 'var(--shop-bg, #fff)', color: on ? 'var(--shop-bg, #fff)' : 'var(--shop-text, #111)',
-  padding: '7px 14px', fontSize: 13, cursor: 'pointer', borderRadius: 'var(--shop-radius, 0)', fontFamily: 'inherit' });
+const chip = (on) => ((nieuw() ? { border: `1px solid ${on ? 'var(--shop-text, #111)' : LINE}`, background: on ? 'var(--shop-text, #111)' : 'var(--shop-bg, #fff)', color: on ? 'var(--shop-bg, #fff)' : 'var(--shop-text, #111)',
+  display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 16px', fontSize: 15, cursor: 'pointer', borderRadius: 'var(--v-veld-hoek, 0)', fontFamily: 'inherit' } : { border: `1px solid ${on ? 'var(--shop-text, #111)' : LINE}`, background: on ? 'var(--shop-text, #111)' : 'var(--shop-bg, #fff)', color: on ? 'var(--shop-bg, #fff)' : 'var(--shop-text, #111)',
+  padding: '7px 14px', fontSize: 13, cursor: 'pointer', borderRadius: 'var(--shop-radius, 0)', fontFamily: 'inherit' }));
 
 /** /blog: alle artikelen als kaarten. query: ?tag=… kiest een trefwoord. */
 export function BlogIndex({ api, go, root, query }) {
@@ -38,10 +41,11 @@ export function BlogIndex({ api, go, root, query }) {
   const featured = !tag && list.length > 2 ? list[0] : null;
   const rest = featured ? list.slice(1) : list;
   const visible = rest.slice(0, shown);
+  if (nieuw() && ready && !posts.length) return <LeegBlad titel={tNL("Blog")} tekst={tNL("Nog geen berichten.")} go={go} />;
   return (
     <div>
-      <h1 className="shop-title" style={{ fontSize: 'clamp(26px, 3.4vw, 36px)', margin: '8px 0 6px' }}>{tNL("Blog")}</h1>
-      <p style={{ color: SUB, margin: '0 0 20px', fontSize: 16 }}>{tNL("Tips en nieuws uit de winkel.")}</p>
+      <h1 className={kies("shop-title", "shop-kop")} style={nieuw() ? undefined : { fontSize: 'clamp(26px, 3.4vw, 36px)', margin: '8px 0 6px' }}>{tNL("Blog")}</h1>
+      <p className={nieuw() ? "shop-intro" : undefined} style={nieuw() ? undefined : { color: SUB, margin: '0 0 20px', fontSize: 16 }}>{tNL("Tips en nieuws uit de winkel.")}</p>
       {tags.length > 0 && (
         <div role="group" aria-label={tNL("Filter op onderwerp")} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '0 0 24px' }}>
           <button type="button" aria-pressed={!tag} style={chip(!tag)} onClick={() => { setTag(''); setShown(PAGE); }}>{tNL("Alles")}</button>
@@ -49,7 +53,7 @@ export function BlogIndex({ api, go, root, query }) {
         </div>
       )}
       {!ready && <div style={{ color: SUB }}>{tNL("Laden…")}</div>}
-      {ready && !list.length && <div role="status" style={{ color: SUB }}>{tag ? tNL("Geen artikelen over dit onderwerp.") : tNL("Nog geen berichten.")}</div>}
+      {ready && !list.length && <div role="status" style={{ color: SUB }}>{(tag ? tNL("Geen artikelen over dit onderwerp.") : tNL("Nog geen berichten."))}</div>}
       {featured && <div style={{ marginBottom: 36 }}><BlogCard post={featured} root={root} go={go} level={2} variant="wide" /></div>}
       {visible.length > 0 && (
         <div className="shop-blog-grid" style={{ '--tiles': 3 }}>
@@ -75,16 +79,16 @@ export function BlogArticle({ p, api, go, root, ProductGrid }) {
   const date = longDate(p.published_at, shopLang());
   return (
     <article>
-      <header style={{ ...col, textAlign: 'center', margin: '8px auto 24px' }}>
+      <header style={kies({ ...col, textAlign: 'center', margin: '8px auto 24px' }, { maxWidth: 960, margin: '8px 0 32px' })}>
         <nav aria-label={tNL("Kruimelpad")} style={{ fontSize: 13, marginBottom: 14 }}>
-          <PathLink className="shop-tap" to="/blog" root={root} go={go} style={{ color: SUB, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 600 }}>{tNL("Blog")}</PathLink>
-          {p.tags?.[0] && <><span aria-hidden="true" style={{ color: SUB }}> / </span><PathLink className="shop-tap" to={`/blog?tag=${encodeURIComponent(p.tags[0])}`} root={root} go={go} style={{ color: SUB, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 600 }}>{p.tags[0]}</PathLink></>}
+          <PathLink className="shop-tap" to="/blog" root={root} go={go} style={(nieuw() ? { color: SUB, textDecoration: 'none', fontWeight: 600 } : { color: SUB, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 600 })}>{tNL("Blog")}</PathLink>
+          {p.tags?.[0] && <><span aria-hidden="true" style={{ color: SUB }}> / </span><PathLink className="shop-tap" to={`/blog?tag=${encodeURIComponent(p.tags[0])}`} root={root} go={go} style={(nieuw() ? { color: SUB, textDecoration: 'none', fontWeight: 600 } : { color: SUB, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 600 })}>{p.tags[0]}</PathLink></>}
         </nav>
-        <h1 style={{ fontSize: 'clamp(28px, 4vw, 44px)', lineHeight: 1.12, margin: '0 0 14px', fontFamily: 'var(--shop-font-heading)' }}>{p.title}</h1>
-        <div style={{ color: SUB, fontSize: 14, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+        <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 'clamp(28px, 4vw, 44px)', lineHeight: 1.12, margin: '0 0 14px', fontFamily: 'var(--shop-font-heading)' }}>{p.title}</h1>
+        <div style={(nieuw() ? { color: SUB, fontSize: 14, display: 'flex', gap: 8, flexWrap: 'wrap' } : { color: SUB, fontSize: 14, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' })}>
           {date && <time dateTime={String(p.published_at)}>{date}</time>}
-          {p.reading_minutes ? <><span aria-hidden="true">·</span><span>{tNLt`${p.reading_minutes} min lezen`}</span></> : null}
-          {p.author ? <><span aria-hidden="true">·</span><span>{tNLt`Door ${p.author}`}</span></> : null}
+          {p.reading_minutes ? <>{!nieuw() && (<span aria-hidden="true">·</span>)}<span>{tNLt`${p.reading_minutes} min lezen`}</span></> : null}
+          {p.author ? <>{!nieuw() && (<span aria-hidden="true">·</span>)}<span>{tNLt`Door ${p.author}`}</span></> : null}
         </div>
       </header>
       {img && (
@@ -97,7 +101,7 @@ export function BlogArticle({ p, api, go, root, ProductGrid }) {
         <CmsHtml html={p.body_html} root={root} go={go} style={{ fontSize: 17, lineHeight: 1.75 }} />
         {p.tags?.length > 0 && (
           <ul aria-label={tNL("Onderwerpen")} style={{ listStyle: 'none', padding: 0, margin: '28px 0 0', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {p.tags.map((t) => <li key={t}><PathLink to={`/blog?tag=${encodeURIComponent(t)}`} root={root} go={go} style={{ ...chip(false), display: 'inline-block', textDecoration: 'none' }}>{t}</PathLink></li>)}
+            {p.tags.map((t) => <li key={t}><PathLink to={`/blog?tag=${encodeURIComponent(t)}`} root={root} go={go} style={kies({ ...chip(false), display: 'inline-block', textDecoration: 'none' }, { ...chip(false), textDecoration: 'none' })}>{t}</PathLink></li>)}
           </ul>
         )}
       </div>

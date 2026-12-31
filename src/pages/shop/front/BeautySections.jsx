@@ -1,4 +1,4 @@
-// Homepage-secties en categoriekop van de stijl Beauty en verzorging. Secties (theme.js, presets/beauty.js):
+// Homepage-secties en categoriekop van de stijl Beauty en verzorging. Secties:
 // beauty_test (huidtest bovenaan: vier vragen, de uitkomst is een routine), beauty_routine (routines in stappen per
 // behoefte, als set in de winkelwagen) en beauty_inci (ingrediëntenregister A tot Z uit het kenmerk werkstof).
 // Huidtest en routines staan in BeautyRoutine.jsx (ook gebruikt door de kop en de productpagina).
@@ -8,9 +8,10 @@
 
 import React, { useContext, useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
-import { nodeSlug } from './themeKit';
-import { ShopLook } from './proKit';
-import { BTY_KEYS, attrHref, azGroups, findTrail, lastPart } from './beautyKit';
+import { nodeSlug, safeImg } from './themeKit';
+import { nieuw } from './vorm';
+import { ShopLook, aantalProducten } from './proKit';
+import { BTY_KEYS, imgAttrs, attrHref, azGroups, findTrail, lastPart } from './beautyKit';
 import { Routines, SkinTest, attrValues } from './BeautyRoutine';
 
 export { sourceQuery } from './BeautyRoutine';
@@ -18,7 +19,13 @@ export { sourceQuery } from './BeautyRoutine';
 const open = (go, to) => (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(to); };
 
 function Test({ s, go }) {
-  return <section id="huidtest" className="shop-bty-testsec" aria-label={tNL("Huidtest")}><SkinTest s={s} go={go} /></section>;
+  const img = nieuw() ? safeImg(s.image) : null; // met een foto opent de homepage: foto links, de test ernaast
+  return (
+    <section id="huidtest" className="shop-bty-testsec" data-foto={img ? '1' : undefined} aria-label={tNL("Huidtest")}>
+      {img && <img className="shop-bty-testfoto" {...imgAttrs(img, '(max-width: 860px) 100vw, 42vw')} alt={s.image_alt || ''} width="1200" height="1500" fetchpriority="high" />}
+      <SkinTest s={s} go={go} />
+    </section>
+  );
 }
 
 /** Ingrediëntenregister: de waarden van het kenmerk (standaard werkstof) per letter, met springletters erboven. */
@@ -89,6 +96,7 @@ function Filters({ attrs, attr, setAttr }) {
   const active = groups.find((g) => g.key === ak);
   return (
     <div className="shop-bty-filters">
+      {/* veldrij-ok: schuifbare filterknoppen */}
       <div className="shop-bty-filter-row">
         {groups.map((g) => (
           <label key={g.key} className="shop-bty-filter" data-on={g.key === ak ? '1' : '0'}>
@@ -148,13 +156,13 @@ export function BeautyCategoryNav({ tree, path, go, root = '', attrs = null, att
         ))}
       </nav>}
       <h1>{title}</h1>
-      {node?.count != null ? <p className="shop-bty-catcount">{tNLt`${node.count} producten`}</p> : <p className="shop-bty-catcount" />}
+      {node?.count != null ? <p className="shop-bty-catcount">{aantalProducten(node.count)}</p> : <p className="shop-bty-catcount" />}
       {row.length > 0 && (
         <nav className="shop-bty-subnav" aria-label={tNL("Categorieën")}>
           {parent && !node?.children?.length && <a href={`${root}/categorie/${nodeSlug(parent)}`} onClick={open(go, `/categorie/${nodeSlug(parent)}`)}>{tNLt`Alles in ${parent.name}`}</a>}
           {row.map((n) => (
             <a key={n.path} href={`${root}/categorie/${nodeSlug(n)}`} onClick={open(go, `/categorie/${nodeSlug(n)}`)} aria-current={node && n.path === node.path ? 'page' : undefined}>
-              <span>{n.name}</span>{n.count != null && <><sup aria-hidden="true">{n.count}</sup><span className="shop-sr-only">, {tNLt`${n.count} producten`}</span></>}
+              <span>{n.name}</span>{n.count != null && <><sup aria-hidden="true">{n.count}</sup><span className="shop-sr-only">, {aantalProducten(n.count)}</span></>}
             </a>
           ))}
         </nav>

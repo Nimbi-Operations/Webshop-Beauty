@@ -7,7 +7,8 @@
 import React, { useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { shopLocale } from '../front/shopTexts'; // datums in de taal van de bezoeker
-import { INK, SUB, LINE, OK, btn, ghost, input, linkBtn, eurText, Err, Field } from '../checkout/ui';
+import { INK, SUB, LIJN, OK, btn, ghost, input, linkBtn, eurText, Err, Field } from '../checkout/ui';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 // ── Uitnodigingscode (alleen in het geheugen) ───────────────────────────────
 let inviteCode = null;
@@ -46,7 +47,7 @@ export function StoreAvailability({ api, refId, variant }) {
   useEffect(() => { setD(null); api(`/omni/availability/${encodeURIComponent(refId)}`).then(setD).catch(() => setD(null)); }, [api, refId]);
   if (!d?.enabled || !d.locations?.length) return null;
   return (
-    <div style={{ border: `1px solid ${LINE}`, padding: '10px 12px', marginBottom: 12, fontSize: 14 }}>
+    <div style={{ border: LIJN, padding: '10px 12px', marginBottom: 12, fontSize: 14 }}>
       <div style={{ fontWeight: 600, marginBottom: 6 }}>{tNL("In de winkel")}</div>
       {!variant && <div style={{ color: SUB, marginBottom: 6 }}>{tNL("Kies een maat om de voorraad per winkel te zien.")}</div>}
       {d.locations.map((l) => {
@@ -54,8 +55,8 @@ export function StoreAvailability({ api, refId, variant }) {
         const [txt, color] = STATUS[v?.status || 'out'];
         return (
           <div key={`${l.name}-${l.city}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '3px 0' }}>
-            <span>{l.name}{l.city ? `, ${l.city}` : ''}{l.pickup ? <span style={{ color: SUB }}> · {tNL("afhalen mogelijk")}</span> : null}</span>
-            {variant && <span style={{ color, fontWeight: 600 }}>{txt}{v?.count != null && v.count > 0 ? ` · ${v.count}` : ''}</span>}
+            <span>{l.name}{l.city ? `, ${l.city}` : ''}{l.pickup ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{tNL("afhalen mogelijk")}</span> : null}</span>
+            {variant && <span style={{ color, fontWeight: 600 }}>{txt}{v?.count != null && v.count > 0 ? kies(` · ${v.count}`, `, ${v.count}`) : ''}</span>}
           </div>
         );
       })}
@@ -79,12 +80,12 @@ export function LoyaltyAccount({ api, token }) {
     setBusy(true); setErr(null);
     try { setSt(await api(path, { method: 'POST', token, body })); setMode(null); } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
-  const box = { border: `1px solid ${LINE}`, padding: 16, margin: '16px 0' };
+  const box = { border: LIJN, padding: 16, margin: '16px 0' };
   if (!st) return <div style={box}>{err ? <Err text={err} /> : tNL("Laden…")}</div>;
   if (!st.member) {
     return (
       <section style={box} aria-label={tNL("Sparen")}>
-        <h2 style={{ fontSize: 18, margin: '0 0 6px' }}>{prog.name || tNL("Spaarprogramma")}</h2>
+        <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18, margin: '0 0 6px' }}>{prog.name || tNL("Spaarprogramma")}</h2>
         <p style={{ fontSize: 14, color: SUB, margin: '0 0 10px' }}>{tNLt`Spaar ${prog.points_per_euro} punt per euro, in de winkel en online. Elk punt is ${eurText(prog.point_value)} waard.`}</p>
         <Err text={err} />
         {mode === 'join' && (
@@ -116,17 +117,17 @@ export function LoyaltyAccount({ api, token }) {
   const copy = async () => { try { await navigator.clipboard.writeText(st.referral.link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setCopied(false); } };
   return (
     <section style={box} aria-label={tNL("Sparen")}>
-      <h2 style={{ fontSize: 18, margin: '0 0 6px' }}>{st.program?.name || tNL("Spaarprogramma")}</h2>
+      <h2 className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18, margin: '0 0 6px' }}>{st.program?.name || tNL("Spaarprogramma")}</h2>
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', margin: '8px 0 12px' }}>
         <div><div style={{ fontSize: 26, fontWeight: 700 }}>{st.balance}</div><div style={{ fontSize: 13, color: SUB }}>{tNLt`punten, ${eurText(st.value_eur)} waard`}</div></div>
         {st.tier?.name && <div><div style={{ fontSize: 18, fontWeight: 700 }}>{st.tier.name}</div><div style={{ fontSize: 13, color: SUB }}>
-          {st.tier.next ? tNLt`Nog ${st.tier.to_next} punten tot ${st.tier.next}` : tNL("Hoogste niveau")}{st.tier.discount_pct > 0 ? ` · ${tNLt`${st.tier.discount_pct}% korting`}` : ''}</div></div>}
+          {st.tier.next ? tNLt`Nog ${st.tier.to_next} punten tot ${st.tier.next}` : tNL("Hoogste niveau")}{st.tier.discount_pct > 0 ? kies(` · ${tNLt`${st.tier.discount_pct}% korting`}`, `, ${tNLt`${st.tier.discount_pct}% korting`}`) : ''}</div></div>}
         <div><div style={{ fontSize: 13, color: SUB }}>{tNL("Kaartnummer")}</div><div style={{ fontWeight: 600 }}>{st.member_number}</div></div>
       </div>
       {st.pending?.length > 0 && <p style={{ fontSize: 14, margin: '0 0 8px' }}>{tNL("Nog te ontvangen")}: {st.pending.map((p) => tNLt`${p.points} punten voor bestelling ${p.order}`).join(', ')}</p>}
       {st.expiring?.length > 0 && <p style={{ fontSize: 14, color: '#92400e', margin: '0 0 8px' }}>{st.expiring.map((x) => tNLt`${x.points} punten vervallen op ${new Date(x.expires_at).toLocaleDateString(shopLocale())}`).join(', ')}</p>}
       {st.referral && (
-        <div style={{ background: 'var(--shop-surface, #fafafa)', border: `1px solid ${LINE}`, padding: 12, margin: '8px 0 12px' }}>
+        <div style={{ background: 'var(--shop-surface, #fafafa)', border: LIJN, padding: 12, margin: '8px 0 12px' }}>
           <div style={{ fontWeight: 600, marginBottom: 4 }}>{tNL("Nodig een vriend uit")}</div>
           <div style={{ fontSize: 14, color: SUB, marginBottom: 8 }}>{tNL("Deel je persoonlijke link. Na de eerste bestelling van je vriend krijgen jullie allebei een beloning.")}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -141,9 +142,9 @@ export function LoyaltyAccount({ api, token }) {
           <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>{tNL("Puntenoverzicht")}</summary>
           <table style={{ width: '100%', fontSize: 14, borderCollapse: 'collapse', marginTop: 8 }}>
             <tbody>{st.ledger.map((x, i) => (
-              <tr key={i} style={{ borderTop: `1px solid ${LINE}` }}>
+              <tr key={i} style={{ borderTop: LIJN }}>
                 <td style={{ padding: '6px 4px', color: SUB, whiteSpace: 'nowrap' }}>{new Date(x.at).toLocaleDateString(shopLocale())}</td>
-                <td style={{ padding: '6px 4px' }}>{x.text}<span style={{ color: SUB }}> · {x.channel === 'webshop' ? tNL("online") : tNL("winkel")}</span></td>
+                <td style={{ padding: '6px 4px' }}>{x.text}<span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{x.channel === 'webshop' ? tNL("online") : tNL("winkel")}</span></td>
                 <td style={{ padding: '6px 4px', textAlign: 'right', fontWeight: 600, color: x.points < 0 ? INK : OK }}>{x.points > 0 ? `+${x.points}` : x.points}</td>
               </tr>))}</tbody>
           </table>
@@ -176,7 +177,7 @@ export function LoyaltyCheckout({ api, token, q, onChange }) {
   if (!d?.member) return null;
   const saving = (d.eur || 0) + (d.tier_eur || 0);
   return (
-    <fieldset style={{ border: `1px solid ${LINE}`, padding: 12, marginTop: 12 }}>
+    <fieldset style={{ border: LIJN, padding: 12, marginTop: 12 }}>
       <legend style={{ fontSize: 13, fontWeight: 600 }}>{tNL("Spaarpunten")}</legend>
       <div style={{ fontSize: 14, marginBottom: 6 }}>{tNLt`Je hebt ${d.available} punten beschikbaar.`}{d.tier_eur > 0 ? ` ${tNLt`${d.tier}: ${eurText(d.tier_eur)} korting.`}` : ''}</div>
       {d.max_points > 0 ? (

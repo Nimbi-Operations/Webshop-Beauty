@@ -1,7 +1,7 @@
 // Storefront configuration (Vite env, see example.env).
 //
 // The browser always talks to the Storefront API on its own origin (/api/store/<slug>/...,
-// plus /api/files/ and /api/beeld/ for images and /api/fonts/ for theme fonts). In development the
+// plus /api/files/, /api/beeld/ and /api/winkelfoto/ for images and /api/fonts/ for theme fonts). In development the
 // Vite server forwards those paths to NIMBI_API_URL (vite.config.js); in production your web
 // server does the same (see README). This keeps cookies out of the picture and avoids CORS.
 //

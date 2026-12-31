@@ -13,7 +13,7 @@ import { getConsent } from './checkout/consent';
 import { shopSlug } from './checkout/ui';
 import { merchantHidden } from './merchantVisibility';
 import { ProIcon } from './front/ProIcons';
-import { PRODUCT_MEDIA, PRODUCT_IMG, productThumb } from './front/themeKit';
+import { productThumb, PRODUCT_MEDIA, PRODUCT_IMG } from './front/themeKit';
 import { thumbImg } from './front/proKit';
 import { productPath } from './productPath';
 import { Field, FormErrors, Err } from './formFields';
@@ -23,14 +23,14 @@ import { deliveryText } from './levering';
 import { useDialog } from './legal/a11y';
 import { useShopMarketing, InterestChoice } from './marketing/ShopMarketing';
 import { enablePush, pushSupported, pushToken } from './shopPush';
+import { INK, SUB, LINE, LIJN, BG, OK, RED, btnRij as btn, ghostRij as ghost, inputRij as input, card, linkBtn as link, keuzeRegel, kies, nieuw, Vak, Blok } from './front/vorm'; // knoppen, velden en kleuren uit het thema
+import { euro, vanafPrijs, Vanaf } from './front/geld';
+import { RIJ_MINSTENS, opVerkoop } from './front/storeData';
+import { fotoSoort } from './front/fotoSoort';
 
-// Kleuren, hoeken en knoppen uit het thema (CSS-variabelen, front/themeKit.js); de waarde na de komma is de standaard.
-const INK = 'var(--shop-text, #111)'; const SUB = 'var(--shop-muted, #6b7280)'; const LINE = 'var(--shop-border, #e5e7eb)'; const BG = 'var(--shop-surface, #fafafa)'; const GOLD = '#b45309'; const OK = '#166534'; const RED = '#b91c1c';
-const btn = { background: 'var(--shop-primary, #111)', color: 'var(--shop-button-text, #fff)', border: 0, borderRadius: 'var(--shop-radius, 0)', padding: '10px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer' };
-const ghost = { background: 'var(--shop-bg, #fff)', color: INK, border: `1px solid ${LINE}`, borderRadius: 'var(--shop-radius, 0)', padding: '8px 12px', fontSize: 14, cursor: 'pointer' };
-const input = { width: '100%', boxSizing: 'border-box', border: `1px solid ${LINE}`, padding: '9px 11px', fontSize: 16, background: 'var(--shop-bg, #fff)', color: INK };
-const link = { background: 'none', border: 0, padding: 0, color: INK, textDecoration: 'underline', cursor: 'pointer', fontSize: 14 };
-const eur = (v) => (v == null ? '' : `€ ${Number(v).toFixed(2).replace('.', ',')}`);
+const GOLD = 'var(--v-ster, #b45309)';
+const BADGE_BG = { sale: '#b91c1c', bestseller: INK, new: '#1d4ed8', restocked: '#166534', low_stock: '#c2410c' }; // labels in de vorige vorm
+const eur = euro;
 const num1 = (v) => String(v).replace('.', ',');
 const mem = { get: (k) => { try { return window.localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { window.localStorage.setItem(k, v); } catch { /* geen opslag */ } } };
 
@@ -67,7 +67,11 @@ export function sendEvents(events) {
 
 export function Stars({ n, size }) {
   const r = Math.round(Number(n) || 0);
-  return <span aria-label={tNLt`${num1(n)} van 5 sterren`} style={{ color: GOLD, fontSize: size, letterSpacing: 1 }}>{'★'.repeat(r)}{'☆'.repeat(5 - r)}</span>;
+  return (
+    <span role="img" className={nieuw() ? "shop-sterren" : undefined} aria-label={tNLt`${num1(n)} van 5 sterren`} style={nieuw() ? undefined : { color: GOLD, fontSize: size, letterSpacing: 1 }}>
+      {nieuw() ? [1, 2, 3, 4, 5].map((k) => <svg key={k} width={size || 15} height={size || 15} viewBox="0 0 20 20" fill={k <= r ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m10 1.9 2.5 5.2 5.7.8-4.1 4 1 5.7L10 14.9l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" /></svg>) : <>{'★'.repeat(r)}{'☆'.repeat(5 - r)}</>}
+    </span>
+  );
 }
 
 /** Instellingen van de winkel (wat aan staat), één keer per pagina geladen. */
@@ -78,10 +82,21 @@ export function useWidgetConfig(api) {
   return useMemo(() => translateWidgetConfig(cfg), [cfg, lang]); // eslint-disable-line react-hooks/exhaustive-deps -- lang: andere taal = opnieuw vertalen
 }
 
-const BADGE_BG = { sale: RED, bestseller: INK, new: '#1d4ed8', restocked: OK, low_stock: '#c2410c' };
-export function Badges({ items }) {
-  if (!items?.length) return null;
-  return <div className="shop-badges" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>{items.map((b) => <span key={b.kind} className="shop-badge" style={{ background: BADGE_BG[b.kind] || INK, color: !BADGE_BG[b.kind] || b.kind === 'bestseller' ? 'var(--shop-bg, #fff)' : '#fff', fontWeight: 700, padding: '2px 6px' }}>{tNL(b.label)}</span>)}</div>;
+const BELANG = ['sale', 'own', 'low_stock', 'bestseller', 'new', 'restocked'];
+const eenLabel = (items) => [...items].sort((a, b) => (BELANG.indexOf(a.kind) + 1 || 99) - (BELANG.indexOf(b.kind) + 1 || 99)).slice(0, 1); // één label per product, het belangrijkste
+/** Label bij een product. Vorm en kleur komen uit het thema (front/vormCss.js); alleen de aanbieding heeft een eigen kleur. */
+export function Badges({ items: alle }) {
+  if (!alle?.length) return null;
+  const items = nieuw() ? eenLabel(alle) : alle;
+  return <div className="shop-badges" style={nieuw() ? undefined : { display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>{items.map((b) => <span key={b.kind} className="shop-badge" data-soort={nieuw() ? b.kind : undefined} style={nieuw() ? undefined : { background: BADGE_BG[b.kind] || INK, color: !BADGE_BG[b.kind] || b.kind === 'bestseller' ? 'var(--shop-bg, #fff)' : '#fff', fontWeight: 700, padding: '2px 6px' }}>{tNL(b.label)}</span>)}</div>;
+}
+const ALGEMEEN = ['new', 'low_stock', 'restocked'];
+/** Een label dat op meer dan de helft van een rij staat, zegt niets meer over een product: daar weglaten. Een korte rij blijft zoals hij is. */
+export function rustigeLabels(items) {
+  const list = items || [];
+  if (list.length < 4) return list;
+  const vaak = ALGEMEEN.filter((k) => list.filter((p) => (p.badges || []).some((b) => b.kind === k)).length > list.length / 2);
+  return vaak.length ? list.map((p) => (p.badges?.length ? { ...p, badges: p.badges.filter((b) => !vaak.includes(b.kind)) } : p)) : list;
 }
 export function MiniRating({ rating }) {
   if (!rating?.count) return null;
@@ -100,13 +115,30 @@ export function productHref(p) {
 function Card({ p, go, onClick }) {
   return (
     <a href={productHref(p)} onClick={(e) => { e.preventDefault(); onClick?.(p); go(productPath(p)); }}
-      className="shop-wcard" style={{ flex: '0 0 170px', scrollSnapAlign: 'start', color: INK, textDecoration: 'none' }}>
-      <div className="shop-wcard-media" style={PRODUCT_MEDIA}>{p.image && <img loading="lazy" decoding="async" width={170} height={213} alt="" style={PRODUCT_IMG} {...thumbImg(p.image, 170)} />}</div>
+      className="shop-wcard" style={nieuw() ? undefined : { flex: '0 0 170px', scrollSnapAlign: 'start', color: INK, textDecoration: 'none' }}>
+      <Vak als={kies('div', 'span')} className="shop-wcard-media" style={nieuw() ? undefined : PRODUCT_MEDIA}>{p.image && <img onLoad={nieuw() ? fotoSoort : undefined} loading="lazy" decoding="async" width={kies(170, 250)} height={kies(213, 312)} alt="" {...thumbImg(p.image, kies(170, 250))} style={nieuw() ? undefined : PRODUCT_IMG} />}</Vak>
       <Badges items={p.badges} />
-      <div style={{ fontSize: 12, color: SUB, marginTop: 6, textTransform: 'uppercase', letterSpacing: 0.4 }}>{p.brand}</div>
-      <div style={{ fontSize: 14, margin: '2px 0 4px', lineHeight: 1.3 }}>{p.title}</div>
+      {nieuw() ? <>{p.brand && <span className="shop-wcard-merk">{p.brand}</span>}<span className="shop-wcard-naam">{p.title}</span></> : <><div style={{ fontSize: 12, color: SUB, marginTop: 6, textTransform: 'uppercase', letterSpacing: 0.4 }}>{p.brand}</div><div style={{ fontSize: 14, margin: '2px 0 4px', lineHeight: 1.3 }}>{p.title}</div></>}
       <MiniRating rating={p.rating} />
-      <div style={{ fontSize: 14, fontWeight: 700 }}>{p.list_price && <s style={{ color: SUB, fontWeight: 400, marginRight: 6 }}>{eur(p.list_price)}</s>}{eur(p.price)}</div>
+      <Vak als={kies('div', 'span')} className={nieuw() ? "shop-wcard-prijs" : undefined} style={nieuw() ? undefined : { fontSize: 14, fontWeight: 700 }}>{p.list_price && <s style={nieuw() ? undefined : { color: SUB, fontWeight: 400, marginRight: 6 }}>{eur(p.list_price)}</s>}{nieuw() && vanafPrijs(p) && <small className="shop-vanaf">{tNL("vanaf")} </small>}{eur(p.price)}</Vak>
+    </a>
+  );
+}
+
+/** Een rij met één product: foto links, naam, prijs en knop rechts, zodat er geen lege plek naast staat. */
+export function EenProduct({ p, go, onClick }) {
+  const open = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onClick?.(p); go(productPath(p)); };
+  return (
+    <a className="shop-wcard shop-eenproduct" href={productHref(p)} onClick={open}>
+      <span className="shop-wcard-media">{p.image && <img loading="lazy" decoding="async" onLoad={fotoSoort} width={420} height={420} alt="" {...thumbImg(p.image, 420)} />}</span>
+      <span className="shop-eenproduct-tekst">
+        <Badges items={p.badges} />
+        {p.brand && <span className="shop-wcard-merk">{p.brand}</span>}
+        <span className="shop-wcard-naam">{p.title}</span>
+        <MiniRating rating={p.rating} />
+        <span className="shop-wcard-prijs">{p.list_price && <s>{eur(p.list_price)}</s>}<Vanaf p={p} />{eur(p.price)}</span>
+        <span className="shop-eenproduct-knop" style={ghost}>{tNL("Bekijken")}</span>
+      </span>
     </a>
   );
 }
@@ -125,11 +157,10 @@ function Block({ b, go, meta }) {
   }, [b.widget]);
   const fill = b.type === 'cart_fill' && meta?.fills_remaining ? tNLt`Nog ${eur(meta.fills_remaining)} voor gratis verzending${meta.fills_merchant && !merchantHidden() ? ` bij ${meta.fills_merchant.name}` : ''}` : null;
   return (
-    <section ref={ref} style={{ marginTop: 36 }} aria-label={tShop(b.title)}>
-      <h2 style={{ fontSize: 18, margin: '0 0 4px' }}>{tShop(b.title)}</h2>
-      {fill && <div style={{ fontSize: 13, color: SUB, marginBottom: 8 }}>{fill}</div>}
-      <div style={{ display: 'flex', gap: 16, overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: 6, marginTop: 8 }}>
-        {b.products.map((p) => <Card key={p.ref} p={p} go={go} onClick={() => { rememberWidget(p.ref, b.widget); sendEvents([{ type: 'rec_click', widget: b.widget, ref: p.ref }]); }} />)}
+    <section ref={ref} className={nieuw() ? `shop-rij${b.products.length < 4 ? ` shop-rij--weinig shop-rij--${b.products.length}` : ''}` : undefined} aria-label={tShop(b.title)} style={nieuw() ? undefined : { marginTop: 36 }}>
+      <Vak als={kies('h2', 'div')} className={nieuw() ? "shop-rij-kop" : undefined} style={nieuw() ? undefined : { fontSize: 18, margin: '0 0 4px' }}>{nieuw() ? <><h2>{tShop(b.title)}</h2>{fill && <p>{fill}</p>}</> : tShop(b.title)}</Vak>{!nieuw() && (fill && <div style={{ fontSize: 13, color: SUB, marginBottom: 8 }}>{fill}</div>)}
+      <div className={nieuw() ? "shop-rij-baan" : undefined} style={nieuw() ? undefined : { display: 'flex', gap: 16, overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: 6, marginTop: 8 }}>
+        {kies(b.products, rustigeLabels(b.products)).map((p, _, lijst) => { const Kaart = nieuw() && lijst.length === 1 ? EenProduct : Card; return <Kaart key={p.ref} p={p} go={go} onClick={() => { rememberWidget(p.ref, b.widget); sendEvents([{ type: 'rec_click', widget: b.widget, ref: p.ref }]); }} />; })}
       </div>
     </section>
   );
@@ -153,9 +184,12 @@ export function WidgetRows({ api, page, refId = null, category = null, cart = nu
     api(`/widgets?${q}`, { token }).then((d) => { if (alive) setData(d); }).catch(() => { if (alive) setData({ blocks: [] }); });
     return () => { alive = false; };
   }, [api, page, refId, category, cart?.id, cartKey, token]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!data) return null;
+  if (!data) return page === 'cart' ? <div className="shop-wacht" /> : null; // winkelwagen: footer uit beeld tot dit er is
   if (!data.blocks.length) return fallback;
-  return <div>{data.blocks.map((b) => <Block key={b.widget} b={b} go={go} meta={data.meta} />)}</div>;
+  // Bijna lege lijst met bestsellers of trending: overslaan zodra er een volle rij naast staat.
+  const vol = data.blocks.some((b) => b.products.length >= RIJ_MINSTENS);
+  const blocks = data.blocks.filter((b) => !(vol && opVerkoop(b.type) && b.products.length < RIJ_MINSTENS));
+  return <div>{blocks.map((b) => <Block key={b.widget} b={b} go={go} meta={data.meta} />)}</div>;
 }
 
 // ── Productpagina ────────────────────────────────────────────────────────────
@@ -170,7 +204,7 @@ function dayText(iso) {
 }
 const FIT = { small: 'Valt klein, neem een maat groter', true: 'Valt normaal, neem je eigen maat', large: 'Valt groot, neem een maat kleiner' };
 
-// Kanalen voor het alarm: e-mail altijd; push en WhatsApp alleen als de winkel ze aanzette (backend widgets/notify.js).
+// Kanalen voor het alarm: e-mail altijd; push en WhatsApp alleen als de winkel ze aanzette.
 const CHANNEL_LABELS = { email: 'E-mail', push: 'Melding in deze browser', whatsapp: 'WhatsApp' };
 function AlertForm({ api, refId, kind, skuRef, onDone, channels = ['email'] }) {
   const opts = (channels || ['email']).filter((c) => c === 'email' || c === 'whatsapp' || (c === 'push' && pushSupported()));
@@ -198,7 +232,7 @@ function AlertForm({ api, refId, kind, skuRef, onDone, channels = ['email'] }) {
   if (msg) return <div role="status" style={{ fontSize: 14, color: OK, margin: '8px 0' }}>{msg}</div>;
   const choose = opts.length > 1;
   return (
-    <FormErrors error={err}><form onSubmit={send} style={{ border: `1px solid ${LINE}`, padding: 12, margin: '8px 0', background: BG }}>
+    <FormErrors error={err}><form onSubmit={send} style={{ border: LIJN, padding: 12, margin: '8px 0', background: BG }}>
       <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{choose
         ? (kind === 'price' ? tNL('Laat het me weten als de prijs zakt') : tNL('Laat het me weten als hij weer op voorraad is'))
         : (kind === 'price' ? tNL('Mail me als de prijs zakt') : tNL('Mail me als hij weer op voorraad is'))}</div>
@@ -241,7 +275,7 @@ function PriceMatchForm({ api, refId, text }) {
   };
   if (msg) return <div role="status" style={{ fontSize: 14, color: OK, margin: '8px 0' }}>{msg}</div>;
   return (
-    <FormErrors error={err}><form onSubmit={send} style={{ border: `1px solid ${LINE}`, padding: 12, margin: '8px 0', background: BG }}>
+    <FormErrors error={err}><form onSubmit={send} style={{ border: LIJN, padding: 12, margin: '8px 0', background: BG }}>
       <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{tNL('Elders goedkoper gezien?')}</div>
       {text && <div style={{ fontSize: 13, color: SUB, marginBottom: 8 }}>{text}</div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -285,8 +319,8 @@ export function ProductExtras({ api, refId, variant, product, go, onData = null,
   const ic = (name) => (icon ? icon(name) : <ProIcon name={name} size={16} />);
   return (
     <div style={{ margin: '4px 0 14px' }}>
-      {d.rating && <a href="#reviews" style={{ ...row, color: INK, textDecoration: 'none' }}><Stars n={d.rating.average} /> <span>{num1(d.rating.average)} · {tNLt`${d.rating.count} reviews`}</span></a>}
-      {d.lowest_price_30d?.show && <div style={{ fontSize: 12, color: SUB }}>{tNLt`Laagste prijs van de afgelopen 30 dagen: ${eur(d.lowest_price_30d.price)}`}</div>}
+      {d.rating && <a href="#reviews" style={{ ...row, color: INK, textDecoration: 'none' }}><Stars n={d.rating.average} /> <span>{num1(d.rating.average)}{nieuw() ? ", " : " · "}{tNLt`${d.rating.count} reviews`}</span></a>}
+      {d.lowest_price_30d?.show && <div style={{ fontSize: 12, color: SUB }}>{tNLt`Laagste prijs in de 30 dagen voor deze actie: ${eur(d.lowest_price_30d.price)}`}</div>}
       {d.promotions?.map((p) => <div key={p.text} style={{ ...row, color: RED, fontWeight: 600 }}>{ic('tag')} {p.text}</div>)}
       {d.delivery && !allOut && !hideDelivery && <div style={{ ...row, color: OK }}>{ic('truck')} {d.delivery.kind ? deliveryText(d.delivery)
         : d.delivery.order_within_minutes != null
@@ -302,12 +336,12 @@ export function ProductExtras({ api, refId, variant, product, go, onData = null,
       {!allOut && d.price_match?.enabled && (priceMatch ? <PriceMatchForm api={api} refId={refId} text={d.price_match.text} />
         : <div><button type="button" className="shop-tap" style={{ ...link, fontSize: 13, color: SUB }} onClick={() => setPriceMatch(true)}>{tNL('Elders goedkoper gezien?')}</button></div>)}
       {d.other_sellers && !merchantHidden() && (
-        <div style={{ border: `1px solid ${LINE}`, marginTop: 12 }}>
+        <div style={{ border: LIJN, marginTop: 12 }}>
           <div style={{ fontSize: 13, fontWeight: 700, padding: '8px 10px', background: BG }}>{tNLt`Ook verkrijgbaar bij ${d.other_sellers.length} andere ${d.other_sellers.length === 1 ? 'winkel' : 'winkels'}`}</div>
           {d.other_sellers.map((o) => (
             <a key={o.ref} href={productHref(o)} onClick={(e) => { e.preventDefault(); go(productPath(o)); }}
-              style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 10px', borderTop: `1px solid ${LINE}`, color: INK, textDecoration: 'none', fontSize: 14 }}>
-              <span>{o.merchant?.name}{o.merchant?.shipping_cost != null ? <span style={{ color: SUB }}> · {o.merchant.shipping_cost > 0 ? tNLt`verzending ${eur(o.merchant.shipping_cost)}` : tNL('gratis verzending')}</span> : null}</span>
+              style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 10px', borderTop: LIJN, color: INK, textDecoration: 'none', fontSize: 14 }}>
+              <span>{o.merchant?.name}{o.merchant?.shipping_cost != null ? <span style={{ color: SUB }}>{nieuw() ? ", " : " · "}{o.merchant.shipping_cost > 0 ? tNLt`verzending ${eur(o.merchant.shipping_cost)}` : tNL('gratis verzending')}</span> : null}</span>
               <b style={{ color: o.in_stock ? INK : SUB }}>{o.in_stock ? eur(o.price) : tNL('Uitverkocht')}</b>
             </a>
           ))}
@@ -326,8 +360,8 @@ function Distribution({ dist, count, active, onPick }) {
         return (
           <button key={n} type="button" onClick={() => onPick(active === n ? null : n)} aria-pressed={active === n} disabled={!c}
             style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', background: 'none', border: 0, padding: '2px 0', cursor: c ? 'pointer' : 'default', fontSize: 13, color: INK, fontWeight: active === n ? 700 : 400 }}>
-            <span style={{ width: 28 }}>{n} ★</span>
-            <span style={{ flex: 1, height: 8, background: '#eee', position: 'relative' }}><span style={{ position: 'absolute', inset: 0, width: `${pct}%`, background: GOLD }} /></span>
+            <span style={kies({ width: 28 }, { width: 28, display: 'inline-flex', gap: 4, alignItems: 'center' })}>{n} {nieuw() ? <ProIcon name="star" size={12} /> : " ★"}</span>
+            <span style={{ flex: 1, height: 8, background: kies('#eee', LINE), position: 'relative' }}><span style={{ position: 'absolute', inset: 0, width: `${pct}%`, background: GOLD }} /></span>
             <span style={{ width: 28, textAlign: 'right', color: SUB }}>{c}</span>
           </button>
         );
@@ -365,30 +399,39 @@ export function Reviews({ api, refId, token, cfg = null, summary = null }) {
   };
   const helpful = async (id) => { if (helped[id]) return; setHelped((h) => ({ ...h, [id]: true })); try { const d = await api(`/reviews/${id}/helpful`, { method: 'POST' }); setR((x) => ({ ...x, reviews: x.reviews.map((y) => (y.id === id ? { ...y, helpful: d.helpful } : y)) })); } catch { /* telt niet */ } };
   return (
-    <div id="reviews" style={{ marginTop: 40, maxWidth: 820 }}>
-      <h2 style={{ fontSize: 18 }}>{tNL('Reviews')} {r?.count ? <span style={{ fontSize: 15, fontWeight: 400 }}><Stars n={r.average} /> {num1(r.average)} ({r.count})</span> : null}</h2>
+    <Vak als={kies('div', 'section')} id="reviews" className={nieuw() ? "shop-mening" : undefined} aria-labelledby="reviews-kop" style={nieuw() ? undefined : { marginTop: 40, maxWidth: 820 }}>
+      <h2 id="reviews-kop" className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL('Reviews')} {r?.count ? <span className={nieuw() ? "shop-mening-cijfer" : undefined} style={nieuw() ? undefined : { fontSize: 15, fontWeight: 400 }}><Stars n={r.average} /> {num1(r.average)} ({r.count})</span> : null}</h2>
+      <Blok>
       {summary && (
-        <div style={{ background: BG, border: `1px solid ${LINE}`, padding: 12, marginBottom: 14, fontSize: 14 }}>
-          <div style={{ fontWeight: 700, marginBottom: 4 }}>{tNL('Wat klanten zeggen')}</div>
+        <div style={(nieuw() ? { ...card, fontSize: 16, lineHeight: 1.55 } : { background: BG, border: `1px solid ${LINE}`, padding: 12, marginBottom: 14, fontSize: 14 })}>
+          <div style={{ fontWeight: 700, marginBottom: kies(4, 6) }}>{tNL('Wat klanten zeggen')}</div>
           <div>{summary.summary}</div>
           {(summary.pros?.length > 0 || summary.cons?.length > 0) && <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginTop: 6 }}>
             {summary.pros?.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, color: OK }}>{summary.pros.map((x) => <li key={x}>{x}</li>)}</ul>}
             {summary.cons?.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, color: RED }}>{summary.cons.map((x) => <li key={x}>{x}</li>)}</ul>}
           </div>}
-          <div style={{ fontSize: 12, color: SUB, marginTop: 6 }}>{tNLt`Automatisch samengevat uit ${summary.review_count} reviews.`}</div>
+          <div style={{ fontSize: kies(12, 14), color: SUB, marginTop: kies(6, 10) }}>{tNLt`Automatisch samengevat uit ${summary.review_count} reviews.`}</div>
         </div>
       )}
       {r?.count > 0 && (
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: 12 }}>
           {rc.distribution !== false && <Distribution dist={r.distribution} count={r.count} active={stars} onPick={setStars} />}
-          <label style={{ fontSize: 13 }}>{tNL('Sorteren')}{' '}
-            <select style={{ ...input, width: 'auto', padding: '5px 8px' }} value={sort} onChange={(e) => setSort(e.target.value)}>
+          <label style={{ fontSize: kies(13, 15) }}>{tNL('Sorteren')}{' '}
+            <select style={kies({ ...input, width: 'auto', padding: '5px 8px' }, { ...input, width: 'auto' })} value={sort} onChange={(e) => setSort(e.target.value)}>
               <option value="newest">{tNL('Nieuwste')}</option><option value="helpful">{tNL('Meest nuttig')}</option><option value="highest">{tNL('Hoogste score')}</option><option value="lowest">{tNL('Laagste score')}</option>
             </select></label>
           {stars && <button type="button" style={link} onClick={() => setStars(null)}>{tNLt`Alleen ${stars} sterren, filter wissen`}</button>}
         </div>
       )}
-      {r?.reviews?.map((x) => (
+      {(nieuw() ? r?.reviews?.map((x) => (
+        <div key={x.id} style={{ borderTop: LIJN, padding: '20px 0', fontSize: 16, lineHeight: 1.55 }}>
+          <Stars n={x.rating} size={17} /><div style={{ fontSize: 18, fontWeight: 700, margin: '6px 0 2px' }}>{x.title}</div><span style={{ color: SUB, fontSize: 14 }}>{x.name}{x.verified ? `, ${tNL('Geverifieerde koper')}` : ''}, {new Date(x.created_at).toLocaleDateString(shopLocale())}</span>
+          {x.body && <div style={{ marginTop: 4, whiteSpace: 'pre-line' }}>{x.body}</div>}
+          {x.photos?.length > 0 && <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>{x.photos.map((u) => <button key={u} type="button" onClick={() => setZoom(u)} style={{ padding: 0, border: 0, background: 'none', cursor: 'zoom-in' }}><img src={u} alt={tNL('Foto bij review')} style={{ width: 64, height: 64, objectFit: 'cover' }} /></button>)}</div>}
+          {x.reply && <div style={{ marginTop: 6, color: SUB }}>{tNL('Reactie van de winkel')}: {x.reply}</div>}
+          <button type="button" className="shop-tap" style={{ ...link, fontSize: 14, color: SUB, marginTop: 8 }} disabled={helped[x.id]} onClick={() => helpful(x.id)}>{tNL('Nuttig')}{x.helpful ? ` (${x.helpful})` : ''}</button>
+        </div>
+      )) : r?.reviews?.map((x) => (
         <div key={x.id} style={{ borderTop: `1px solid ${LINE}`, padding: '10px 0', fontSize: 14 }}>
           <Stars n={x.rating} /> <b>{x.title}</b> <span style={{ color: SUB }}>· {x.name}{x.verified ? ` · ✓ ${tNL('Geverifieerde koper')}` : ''} · {new Date(x.created_at).toLocaleDateString(shopLocale())}</span>
           {x.body && <div style={{ marginTop: 4, whiteSpace: 'pre-line' }}>{x.body}</div>}
@@ -396,35 +439,36 @@ export function Reviews({ api, refId, token, cfg = null, summary = null }) {
           {x.reply && <div style={{ marginTop: 6, color: SUB }}>{tNL('Reactie van de winkel')}: {x.reply}</div>}
           <button type="button" style={{ ...link, fontSize: 12, color: SUB, marginTop: 4 }} disabled={helped[x.id]} onClick={() => helpful(x.id)}>{tNL('Nuttig')}{x.helpful ? ` (${x.helpful})` : ''}</button>
         </div>
-      ))}
+      )))}
       {zoom && <div ref={zoomRef} role="dialog" aria-modal="true" aria-label={tNL('Foto bij review')} onClick={() => setZoom(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, cursor: 'zoom-out' }}>
-        <button type="button" aria-label={tNL('Sluiten')} onClick={() => setZoom(null)} style={{ position: 'absolute', right: 14, top: 10, background: 'none', border: 0, color: '#fff', fontSize: 30, cursor: 'pointer' }}>×</button>
+        <button type="button" aria-label={tNL('Sluiten')} onClick={() => setZoom(null)} style={(nieuw() ? { position: 'absolute', right: 14, top: 10, background: 'none', border: 0, color: '#fff', width: 48, height: 48, cursor: 'pointer' } : { position: 'absolute', right: 14, top: 10, background: 'none', border: 0, color: '#fff', fontSize: 30, cursor: 'pointer' })}>{nieuw() ? <ProIcon name="close" size={26} /> : "×"}</button>
         <img src={zoom} alt={tNL('Foto bij review')} style={{ maxWidth: '92vw', maxHeight: '88vh' }} /></div>}
       {/* Omnibus: altijd zichtbaar hoe reviews gecontroleerd worden, ook als er nog geen reviews zijn. */}
-      {rc.verification_text && <p style={{ fontSize: 12, color: SUB, marginTop: 10 }}>{rc.verification_text}</p>}
+      {rc.verification_text && <p className={nieuw() ? "shop-klein" : undefined} style={kies({ fontSize: 12, color: SUB, marginTop: 10 }, { margin: '0 0 16px', maxWidth: '76ch' })}>{rc.verification_text}</p>}
       {msg && <p style={{ color: OK, fontSize: 14 }}>{msg}</p>}
       {!open ? <button type="button" style={ghost} onClick={() => setOpen(true)}>{tNL('Schrijf een review')}</button> : (
-        <form onSubmit={send} aria-describedby={err ? errId : undefined} style={{ border: `1px solid ${LINE}`, padding: 14, marginTop: 8 }}>
-          <label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Sterren')}<select style={input} value={f.rating} onChange={(e) => setF({ ...f, rating: Number(e.target.value) })}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)}</option>)}</select></label>
-          <label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Titel')}<input style={input} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={120} /></label>
-          <label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Je ervaring')}<textarea style={{ ...input, minHeight: 90 }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} maxLength={3000} /></label>
+        <form onSubmit={send} aria-describedby={err ? errId : undefined} style={kies({ border: `1px solid ${LINE}`, padding: 14, marginTop: 8 }, { ...card, margin: '16px 0 0' })}>
+          <label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Sterren')}<select style={input} value={f.rating} onChange={(e) => setF({ ...f, rating: Number(e.target.value) })}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)}</option>)}</select></label>
+          <label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Titel')}<input style={input} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={120} /></label>
+          <label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Je ervaring')}<textarea style={{ ...input, minHeight: 90 }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} maxLength={3000} /></label>
           {rc.photos !== false && <div style={{ marginBottom: 10 }}>
-            <label style={{ fontSize: 13, fontWeight: 600 }}>{tNL("Foto's (optioneel, max 5)")} <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || f.photos.length >= 5} onChange={(e) => upload(e.target.files?.[0])} /></label>
+            <label style={{ fontSize: kies(13, 14), fontWeight: 600 }}>{tNL("Foto's (optioneel, max 5)")} <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || f.photos.length >= 5} onChange={(e) => upload(e.target.files?.[0])} /></label>
             {f.photos.length > 0 && <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>{f.photos.map((u) => <img key={u} src={u} alt="" style={{ width: 56, height: 56, objectFit: 'cover' }} />)}</div>}
             {askPhotoConsent && f.photos.length > 0 && (
-              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, marginTop: 8 }}>
+              <label style={(nieuw() ? { ...keuzeRegel, fontSize: 14, marginTop: 8 } : { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, marginTop: 8 })}>
                 <input type="checkbox" checked={f.photo_consent === true} onChange={(e) => setF({ ...f, photo_consent: e.target.checked })} style={{ marginTop: 2 }} />
                 <span>{cfg.ugc.review_photos.consent_text || tNL("Mijn foto mag met mijn voornaam in de fotogalerij van de winkel. Intrekken kan altijd via de klantenservice.")}</span>
               </label>
             )}
           </div>}
-          {!token && <><label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Naam')}<input style={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-            <label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('E-mailadres (wordt niet getoond)')}<input style={input} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label></>}
+          {!token && <><label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Naam')}<input style={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+            <label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('E-mailadres (wordt niet getoond)')}<input style={input} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label></>}
           <button type="submit" style={btn} disabled={busy} aria-describedby={err ? errId : undefined}>{tNL('Versturen')}</button>
           {err && <div id={errId} role="alert" style={{ color: RED, fontSize: 13, marginTop: 6 }}>{err}</div>}
         </form>
       )}
-    </div>
+      </Blok>
+    </Vak>
   );
 }
 
@@ -436,45 +480,66 @@ export function Questions({ api, refId }) {
   const send = async (e) => { e.preventDefault(); setErr(null); try { const d = await api(`/products/${encodeURIComponent(refId)}/questions`, { method: 'POST', body: f }); setMsg(d.message); setOpen(false); setF({ question: '', name: '', email: '' }); } catch (x) { setErr(x.message); } };
   if (!list) return null;
   return (
-    <div style={{ marginTop: 36, maxWidth: 820 }}>
-      <h2 style={{ fontSize: 18 }}>{tNL('Vragen en antwoorden')}</h2>
+    <Vak als={kies('div', 'section')} className={nieuw() ? "shop-mening" : undefined} aria-labelledby="vragen-kop" style={nieuw() ? undefined : { marginTop: 36, maxWidth: 820 }}>
+      <h2 id="vragen-kop" className={nieuw() ? "shop-kop2" : undefined} style={nieuw() ? undefined : { fontSize: 18 }}>{tNL('Vragen en antwoorden')}</h2>
+      <Blok>
       {list.map((q) => (
-        <div key={q.id} style={{ borderTop: `1px solid ${LINE}`, padding: '10px 0', fontSize: 14 }}>
-          <div><b>{tNL('V')}:</b> {q.question} <span style={{ color: SUB }}>· {q.name}</span></div>
+        <div key={q.id} style={(nieuw() ? { borderTop: LIJN, padding: '20px 0', fontSize: 16, lineHeight: 1.55 } : { borderTop: `1px solid ${LINE}`, padding: '10px 0', fontSize: 14 })}>
+          <div><b>{tNL('V')}:</b> {q.question} <span style={{ color: SUB }}>{!nieuw() && ("· ")}{q.name}</span></div>
           <div style={{ marginTop: 4 }}><b>{tNL('A')}:</b> {q.answer}</div>
         </div>
       ))}
-      {!list.length && !msg && <p style={{ fontSize: 14, color: SUB }}>{tNL('Nog geen vragen over dit product.')}</p>}
+      {!list.length && !msg && <p className={nieuw() ? "shop-intro" : undefined} style={kies({ fontSize: 14, color: SUB }, { marginBottom: 16 })}>{tNL('Nog geen vragen over dit product.')}</p>}
       {msg && <p style={{ color: OK, fontSize: 14 }}>{msg}</p>}
       {!open ? <button type="button" style={ghost} onClick={() => setOpen(true)}>{tNL('Stel een vraag')}</button> : (
-        <form onSubmit={send} style={{ border: `1px solid ${LINE}`, padding: 14, marginTop: 8 }}>
-          <label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Je vraag')}<textarea style={{ ...input, minHeight: 70 }} value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} maxLength={1000} required /></label>
-          <label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Naam')}<input style={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
-          <label style={{ display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('E-mailadres (optioneel, voor het antwoord)')}<input style={input} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <form onSubmit={send} style={kies({ border: `1px solid ${LINE}`, padding: 14, marginTop: 8 }, { ...card, margin: '16px 0 0' })}>
+          <label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Je vraag')}<textarea style={{ ...input, minHeight: 70 }} value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} maxLength={1000} required /></label>
+          <label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('Naam')}<input style={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
+          <label className={nieuw() ? "shop-veldlabel" : undefined} style={nieuw() ? undefined : { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{tNL('E-mailadres (optioneel, voor het antwoord)')}<input style={input} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
           <button type="submit" style={btn}>{tNL('Versturen')}</button>
           {err && <div role="alert" style={{ color: RED, fontSize: 13, marginTop: 6 }}>{err}</div>}
         </form>
       )}
-    </div>
+      </Blok>
+    </Vak>
   );
 }
 
 // ── Winkelwagen: gratis verzending ───────────────────────────────────────────
+// Laatst bekende stand per winkelwagen. De winkelwagen wacht er kort op, zodat de balk er meteen bij staat en de regels
+// daarna niet omlaag schuiven (ShopCart.jsx). Vers opgehaald: dan vraagt de balk het niet nog een keer.
+let verzendstand = { id: null, parts: null, vers: false };
+const onderweg = new Map(); // winkelwagen → lopend verzoek
+export const kentVerzendstand = (id) => verzendstand.id === id;
+/** Haalt op hoeveel er nog tot gratis verzending is; een fout is ook een antwoord (dan geen balk). */
+export function laadVerzendstand(api, id) {
+  if (!onderweg.has(id)) onderweg.set(id, api(`/cart/${id}/shipping-progress`).then((d) => d.parts || [], () => null).then((parts) => { verzendstand = { id, parts, vers: true }; }).finally(() => onderweg.delete(id)));
+  return onderweg.get(id);
+}
 export function FreeShippingBar({ api, cart }) {
-  const [parts, setParts] = useState(null);
+  const [parts, setParts] = useState(() => (cart?.id && kentVerzendstand(cart.id) ? verzendstand.parts : null));
   const sig = cart ? `${cart.id}:${cart.quote.subtotal}:${cart.country}` : '';
-  useEffect(() => { if (!cart?.id) return; api(`/cart/${cart.id}/shipping-progress`).then((d) => setParts(d.parts)).catch(() => setParts(null)); }, [api, sig]); // eslint-disable-line react-hooks/exhaustive-deps
-  const show = (parts || []).filter((p) => p.free_from != null);
+  useEffect(() => {
+    if (!cart?.id) return undefined;
+    if (kentVerzendstand(cart.id) && verzendstand.vers) { verzendstand.vers = false; setParts(verzendstand.parts); return undefined; }
+    let leeft = true;
+    laadVerzendstand(api, cart.id).then(() => { verzendstand.vers = false; if (leeft) setParts(verzendstand.parts); });
+    return () => { leeft = false; };
+  }, [api, sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const met = (parts || []).filter((p) => p.free_from != null);
+  // Zonder winkeliersnamen zegt drie keer "Gratis verzending" niets: dan alleen wat er nog bij moet, of één keer dat het gratis is.
+  const nogNiet = met.filter((p) => p.remaining > 0);
+  const show = kies((parts || []).filter((p) => p.free_from != null), merchantHidden() ? (nogNiet.length ? nogNiet : met.slice(0, 1)) : met);
   if (!show.length) return null;
   return (
-    <div style={{ border: `1px solid ${LINE}`, padding: 12, marginBottom: 16, background: BG }}>
+    <div className={nieuw() ? "shop-gratis" : undefined} style={nieuw() ? undefined : { border: `1px solid ${LINE}`, padding: 12, marginBottom: 16, background: BG }}>
       {show.map((p) => {
-        const done = p.remaining <= 0; const pct = Math.min(100, Math.round((p.subtotal / p.free_from) * 100));
+        const done = p.remaining <= 0; const pct = (nieuw() ? done ? 100 : Math.min(96, Math.round((p.subtotal / p.free_from) * 100)) : Math.min(100, Math.round((p.subtotal / p.free_from) * 100))); // vol pas als het bedrag gehaald is
         return (
-          <div key={p.merchant_id ?? 'own'} style={{ margin: '4px 0 10px' }}>
-            <div style={{ fontSize: 14, color: done ? OK : INK, fontWeight: 600 }}>{done ? tNLt`Gratis verzending${show.length > 1 && p.merchant && !merchantHidden() ? ` bij ${p.merchant.name}` : ''} ✓`
+          <div key={p.merchant_id ?? 'own'} style={kies({ margin: '4px 0 10px' }, { color: done ? OK : INK })}>
+            <div style={nieuw() ? undefined : { fontSize: 14, color: done ? OK : INK, fontWeight: 600 }}>{done ? tNLt`Gratis verzending${show.length > 1 && p.merchant && !merchantHidden() ? ` bij ${p.merchant.name}` : ''} ✓`
               : tNLt`Nog ${eur(p.remaining)} tot gratis verzending${show.length > 1 && p.merchant && !merchantHidden() ? ` bij ${p.merchant.name}` : ''}`}</div>
-            <div style={{ height: 6, background: '#e5e7eb', marginTop: 6 }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div style={{ height: 6, width: `${pct}%`, background: done ? OK : INK }} /></div>
+            <div role="progressbar" aria-label={tNL('Gratis verzending')} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} style={nieuw() ? undefined : { height: 6, background: '#e5e7eb', marginTop: 6 }}><div style={kies({ height: 6, width: `${pct}%`, background: done ? OK : INK }, { width: `${pct}%` })} /></div>
           </div>
         );
       })}
@@ -489,9 +554,9 @@ export function ShopRating({ api, go }) {
   if (!s || (!s.count && !s.external?.length)) return null;
   return (
     <div style={{ display: 'flex', gap: 18, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 12, color: INK }}>
-      {s.count > 0 && <div><Stars n={s.average} /> <b>{num1(s.average)}</b>/5 · {tNLt`${s.count} productreviews`}</div>}
+      {s.count > 0 && <div><Stars n={s.average} /> <b>{num1(s.average)}</b>{nieuw() ? "/5, " : "/5 · "}{kies(tNLt`${s.count} productreviews`, s.count === 1 ? tNL('1 review') : tNLt`${s.count} productreviews`)}</div>}
       {s.external.map((x) => {
-        const body = <><b>{x.label}</b> {num1(x.score)}/{x.scale}{x.count ? ` · ${tNLt`${x.count} reviews`}` : ''}</>;
+        const body = <><b>{x.label}</b> {num1(x.score)}/{x.scale}{x.count ? kies(` · ${tNLt`${x.count} reviews`}`, `, ${tNLt`${x.count} reviews`}`) : ''}</>;
         return x.url ? <a key={x.kind} href={x.url} target="_blank" rel="noopener noreferrer" style={{ color: INK }}>{body}</a> : <span key={x.kind}>{body}</span>;
       })}
       {go && <button type="button" style={{ ...link, fontSize: 13, color: SUB }} onClick={() => go('/beoordelen')}>{tNL('Winkel beoordelen')}</button>}
@@ -515,12 +580,12 @@ export function RecentPurchases({ api, cfg, go }) {
   if (!p) return null;
   const ago = p.minutes_ago < 60 ? tNLt`${Math.max(1, p.minutes_ago)} min geleden` : tNLt`${Math.round(p.minutes_ago / 60)} uur geleden`;
   return (
-    <div role="status" style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 30, background: 'var(--shop-bg, #fff)', border: `1px solid ${LINE}`, boxShadow: '0 8px 24px rgba(0,0,0,.12)', display: 'flex', gap: 10, alignItems: 'center', padding: 10, maxWidth: 340, fontSize: 13 }}>
+    <div role="status" style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 30, background: 'var(--shop-bg, #fff)', border: LIJN, boxShadow: '0 8px 24px rgba(0,0,0,.12)', display: 'flex', gap: 10, alignItems: 'center', padding: 10, maxWidth: 340, fontSize: 13 }}>
       {p.image && <img src={p.image} alt="" style={productThumb({ width: 44, height: 56 })} />}
       <button type="button" onClick={() => go(productPath(p))} style={{ background: 'none', border: 0, textAlign: 'left', cursor: 'pointer', padding: 0, color: INK, fontSize: 13 }}>
         {p.city ? tNLt`Iemand uit ${p.city} kocht` : tNL('Iemand kocht')} <b>{p.title}</b><div style={{ color: SUB }}>{ago}</div>
       </button>
-      <button type="button" aria-label={tNL('Sluiten')} onClick={() => { setI(-1); mem.set('nimbi-rp-off', '1'); }} style={{ background: 'none', border: 0, cursor: 'pointer', fontSize: 16, color: SUB }}>×</button>
+      <button type="button" aria-label={tNL('Sluiten')} onClick={() => { setI(-1); mem.set('nimbi-rp-off', '1'); }} className={nieuw() ? "shop-kruis" : undefined} style={nieuw() ? undefined : { background: 'none', border: 0, cursor: 'pointer', fontSize: 16, color: SUB }}>{nieuw() ? <ProIcon name="close" size={16} /> : "×"}</button>
     </div>
   );
 }
@@ -546,15 +611,15 @@ export function NewsletterPopup({ api, cfg, slug }) {
   const send = async (e) => { e.preventDefault(); setErr(null); try { const d = await api('/newsletter', { method: 'POST', body: { email, consent: ok, source: 'popup', ...(interests.length ? { interests } : {}) } }); setMsg(d.message); } catch (x) { setErr(x.message); } };
   return (
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={n.title} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShow(false)}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--shop-bg, #fff)', maxWidth: 420, width: '100%', padding: 22, position: 'relative' }}>
-        <button type="button" aria-label={tNL('Sluiten')} onClick={() => setShow(false)} style={{ position: 'absolute', right: 10, top: 6, background: 'none', border: 0, fontSize: 22, cursor: 'pointer' }}>×</button>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{n.title}</h2>
-        <p style={{ fontSize: 14 }}>{n.text}</p>
+      <div onClick={(e) => e.stopPropagation()} style={(nieuw() ? { background: 'var(--shop-bg, #fff)', maxWidth: 460, width: '100%', boxSizing: 'border-box', padding: 'clamp(24px, 6vw, 40px)', borderRadius: 'var(--v-vlak-hoek, 0)', position: 'relative' } : { background: 'var(--shop-bg, #fff)', maxWidth: 420, width: '100%', padding: 22, position: 'relative' })}>
+        <button type="button" aria-label={tNL('Sluiten')} onClick={() => setShow(false)} className={nieuw() ? "shop-kruis" : undefined} style={(nieuw() ? { position: 'absolute', right: 6, top: 6 } : { position: 'absolute', right: 10, top: 6, background: 'none', border: 0, fontSize: 22, cursor: 'pointer' })}>{nieuw() ? <ProIcon name="close" size={18} /> : "×"}</button>
+        <h2 className={nieuw() ? "shop-kop2" : undefined} style={kies({ marginTop: 0, fontSize: 20 }, { border: 0, padding: '0 36px 0 0' })}>{n.title}</h2>
+        <p className={nieuw() ? "shop-intro" : undefined} style={nieuw() ? undefined : { fontSize: 14 }}>{n.text}</p>
         {msg ? <p role="status" style={{ color: OK, fontSize: 14 }}>{msg}</p> : (
           <form onSubmit={send}>
             <Field name={tNL('Je e-mailadres')} field="email"><input style={input} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
             <InterestChoice cfg={mk} value={interests} onChange={setInterests} />
-            <label style={{ display: 'flex', gap: 8, fontSize: 13, margin: '10px 0' }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> <span>{n.consent_text}</span></label>
+            <label style={kies({ display: 'flex', gap: 8, fontSize: 13, margin: '10px 0' }, { ...keuzeRegel, fontSize: 14, margin: '14px 0 18px' })}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> <span>{n.consent_text}</span></label>
             <button type="submit" style={{ ...btn, width: '100%' }}>{tNL('Inschrijven')}</button>
             {err && <div role="alert" style={{ color: RED, fontSize: 13, marginTop: 6 }}>{err}</div>}
           </form>
@@ -565,7 +630,8 @@ export function NewsletterPopup({ api, cfg, slug }) {
 }
 
 // ── Shopassistent ────────────────────────────────────────────────────────────
-export function Assistant({ api, cfg, go }) {
+/** plek: 'product' of 'kassa' (winkelwagen, afrekenen, bedankt). Opmaak en plaats: front/vormCss.js. */
+export function Assistant({ api, cfg, go, plek = null }) {
   const a = cfg?.assistant;
   const [open, setOpen] = useState(false); const [msgs, setMsgs] = useState([]); const [text, setText] = useState(''); const [busy, setBusy] = useState(false);
   const end = useRef(null);
@@ -581,29 +647,30 @@ export function Assistant({ api, cfg, go }) {
       setMsgs([...next, { role: 'assistant', content: d.reply, products: d.products }]);
     } catch (x) { setMsgs([...next, { role: 'assistant', content: x.message }]); } finally { setBusy(false); }
   };
+  if (!open && nieuw()) return <div className="shop-hulp" data-plek={plek || undefined}><button type="button" className="shop-hulpknop" title={a.name} onClick={() => setOpen(true)} style={ghost}><ProIcon name="chat" size={20} /><span>{a.name}</span></button></div>;
   if (!open) return <button type="button" onClick={() => setOpen(true)} style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 40, ...btn, borderRadius: 999, padding: '12px 18px', boxShadow: '0 6px 20px rgba(0,0,0,.2)', display: 'inline-flex', alignItems: 'center', gap: 8 }}><ProIcon name="chat" size={18} />{a.name}</button>;
   return (
-    <div role="dialog" aria-label={a.name} style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 40, width: 'min(380px, calc(100vw - 32px))', height: 'min(560px, calc(100vh - 100px))', background: 'var(--shop-bg, #fff)', border: `1px solid ${LINE}`, boxShadow: '0 12px 32px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: `1px solid ${LINE}`, fontWeight: 700 }}>{a.name}<button type="button" aria-label={tNL('Sluiten')} onClick={() => setOpen(false)} style={{ background: 'none', border: 0, fontSize: 20, cursor: 'pointer' }}>×</button></div>
-      <div style={{ flex: 1, overflowY: 'auto', padding: 12, fontSize: 14 }} aria-live="polite">
-        <div style={{ background: BG, padding: '8px 10px', marginBottom: 8 }}>{a.greeting}</div>
+    <div role="dialog" aria-label={a.name} className={nieuw() ? "shop-venster" : undefined} style={nieuw() ? undefined : { position: 'fixed', right: 16, bottom: 16, zIndex: 40, width: 'min(380px, calc(100vw - 32px))', height: 'min(560px, calc(100vh - 100px))', background: 'var(--shop-bg, #fff)', border: `1px solid ${LINE}`, boxShadow: '0 12px 32px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
+      <div className={nieuw() ? "shop-vensterkop" : undefined} style={nieuw() ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: `1px solid ${LINE}`, fontWeight: 700 }}>{a.name}<button type="button" className={nieuw() ? "shop-kruis" : undefined} aria-label={tNL('Sluiten')} onClick={() => setOpen(false)} style={nieuw() ? undefined : { background: 'none', border: 0, fontSize: 20, cursor: 'pointer' }}>{nieuw() ? <ProIcon name="close" size={18} /> : "×"}</button></div>
+      <div style={(nieuw() ? { flex: 1, overflowY: 'auto', padding: 18, fontSize: 15, lineHeight: 1.5 } : { flex: 1, overflowY: 'auto', padding: 12, fontSize: 14 })} aria-live="polite">
+        <div style={kies({ background: BG, padding: '8px 10px', marginBottom: 8 }, { marginBottom: 14 })}>{a.greeting}</div>
         {msgs.map((m, i) => (
           <div key={i} style={{ margin: '8px 0', textAlign: m.role === 'user' ? 'right' : 'left' }}>
-            <div style={{ display: 'inline-block', background: m.role === 'user' ? INK : BG, color: m.role === 'user' ? 'var(--shop-bg, #fff)' : INK, padding: '8px 10px', maxWidth: '85%', textAlign: 'left', whiteSpace: 'pre-line' }}>{m.content}</div>
+            <div style={(nieuw() ? { display: 'inline-block', background: m.role === 'user' ? INK : BG, color: m.role === 'user' ? 'var(--shop-bg, #fff)' : INK, padding: '10px 14px', borderRadius: 'min(var(--v-vlak-hoek), 14px)', maxWidth: '85%', textAlign: 'left', whiteSpace: 'pre-line' } : { display: 'inline-block', background: m.role === 'user' ? INK : BG, color: m.role === 'user' ? 'var(--shop-bg, #fff)' : INK, padding: '8px 10px', maxWidth: '85%', textAlign: 'left', whiteSpace: 'pre-line' })}>{m.content}</div>
             {m.products?.length > 0 && <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 6 }}>{m.products.map((p) => (
-              <button key={p.ref} type="button" onClick={() => { setOpen(false); go(productPath(p)); }} style={{ flex: '0 0 110px', background: 'var(--shop-bg, #fff)', border: `1px solid ${LINE}`, padding: 6, textAlign: 'left', cursor: 'pointer', fontSize: 12, color: INK }}>
-                {p.image && <img src={p.image} alt="" style={productThumb({ width: '100%', height: 110 })} />}<div style={{ lineHeight: 1.25, marginTop: 4 }}>{p.title}</div><b>{eur(p.price)}</b>
+              <button key={p.ref} type="button" onClick={() => { setOpen(false); go(productPath(p)); }} style={{ flex: '0 0 110px', background: 'var(--shop-bg, #fff)', border: LIJN, padding: 6, textAlign: 'left', cursor: 'pointer', fontSize: 12, color: INK }}>
+                {p.image && <img src={p.image} alt="" style={productThumb({ width: '100%', height: 110 })} />}<div style={{ lineHeight: 1.25, marginTop: 4 }}>{p.title}</div><b>{nieuw() && vanafPrijs(p) && <small className="shop-vanaf">{tNL("vanaf")} </small>}{eur(p.price)}</b>
               </button>))}</div>}
           </div>
         ))}
         {busy && <div style={{ color: SUB }}>{tNL('Even zoeken…')}</div>}
         <div ref={end} />
       </div>
-      <form onSubmit={send} style={{ display: 'flex', gap: 6, padding: 10, borderTop: `1px solid ${LINE}` }}>
+      <form onSubmit={send} style={{ display: 'flex', gap: 6, padding: 10, borderTop: LIJN }}>
         <input style={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={tNL('Stel je vraag')} aria-label={tNL('Stel je vraag')} maxLength={500} />
         <button type="submit" style={btn} disabled={busy}>{tNL('Stuur')}</button>
       </form>
-      <div style={{ fontSize: 11, color: SUB, padding: '0 10px 8px' }}>{tNL('Je chat met een AI-assistent. Antwoorden kunnen fouten bevatten.')}</div>
+      <div style={{ fontSize: kies(11, 12), color: SUB, padding: kies('0 10px 8px', '0 12px 12px') }}>{tNL('Je chat met een AI-assistent. Antwoorden kunnen fouten bevatten.')}</div>
     </div>
   );
 }
@@ -634,9 +701,9 @@ export function SharedWishlist({ api, shareToken, go }) {
   if (!d) return <div style={{ color: SUB }}>{tNL('Laden…')}</div>;
   return (
     <div>
-      <h1 style={{ fontSize: 22, marginTop: 0 }}>{d.owner ? tNLt`Verlanglijst van ${d.owner}` : tNL('Verlanglijst')}</h1>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 22, marginTop: 0 }}>{d.owner ? tNLt`Verlanglijst van ${d.owner}` : tNL('Verlanglijst')}</h1>
       {!d.products.length && <p style={{ color: SUB }}>{tNL('Deze verlanglijst is leeg.')}</p>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 18 }}>{d.products.map((p) => <Card key={p.ref} p={p} go={go} />)}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: kies('repeat(auto-fill, minmax(170px, 1fr))', 'repeat(auto-fill, minmax(min(100%, 200px), 1fr))'), gap: kies(18, 'clamp(24px, 3vw, 40px) clamp(12px, 1.6vw, 24px)') }}>{d.products.map((p) => <Card key={p.ref} p={p} go={go} />)}</div>
     </div>
   );
 }
@@ -652,7 +719,7 @@ export function MerchantReviewForm({ api, cfg }) {
   const lab = { display: 'block', marginBottom: 10, fontSize: 13, fontWeight: 600 };
   return (
     <div style={{ maxWidth: 520 }}>
-      <h1 style={{ fontSize: 22, marginTop: 0 }}>{tNL('Beoordeel je bestelling')}</h1>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 22, marginTop: 0 }}>{tNL('Beoordeel je bestelling')}</h1>
       <p style={{ fontSize: 14, color: SUB }}>{tNL('Hoe ging het bezorgen en de service? Vul je bestelnummer en e-mailadres in; je beoordeling komt online na controle.')}</p>
       {msg ? <p role="status" style={{ color: OK }}>{msg}</p> : (
         <form onSubmit={send}>

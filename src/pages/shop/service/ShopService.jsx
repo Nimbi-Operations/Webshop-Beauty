@@ -10,7 +10,7 @@
 //  - A/B: met toestemming voor statistiek een ID per tabblad in sessionStorage; zonder toestemming niets
 //    opslaan en de standaardversie tonen (of, als de winkelier dat koos, alleen in het geheugen verdelen).
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { tNL } from '../../../i18n/tNL';
 import { shopLocale } from '../front/shopTexts'; // datums in de taal van de bezoeker
 import { getConsent, onConsentChange } from '../checkout/consent';
@@ -18,17 +18,16 @@ import { usePlusConfig, shopSlug } from '../checkout/ui';
 import { Err, Field, FormErrors } from '../formFields';
 import ApplySelect from '../ApplySelect';
 import { mergeTheme, startZonder } from '../front/themeKit';
+import { ShopLook } from '../front/proKit';
 import { assignVariant, setAssignments, applyAb } from './abState';
 import { marketPrefix, setMarketId } from './marketState';
+import { INK, SUB, LINE, LIJN, OK, btn, ghost, inputDienst as input, card, keuzeRegel, kies, nieuw, Blok } from '../front/vorm'; // knoppen, velden en kleuren uit het thema
+import { euro } from '../front/geld';
 
 export { applyAb };
-const INK = 'var(--shop-text, #111)'; const SUB = 'var(--shop-muted, #6b7280)'; const LINE = 'var(--shop-border, #e5e7eb)';
-const btn = { background: 'var(--shop-primary, #111)', color: 'var(--shop-button-text, #fff)', border: 0, borderRadius: 'var(--shop-radius, 0)', padding: '11px 18px', fontSize: 15, fontWeight: 600, cursor: 'pointer' };
-const ghost = { background: 'var(--shop-bg, #fff)', color: INK, border: `1px solid ${LINE}`, borderRadius: 'var(--shop-radius, 0)', padding: '9px 14px', fontSize: 14, cursor: 'pointer' };
-const input = { width: '100%', boxSizing: 'border-box', border: `1px solid ${LINE}`, padding: '10px 12px', fontSize: 15, background: 'var(--shop-bg, #fff)', color: INK };
-const note = { fontSize: 13, color: SUB, background: 'var(--shop-surface, #fafafa)', border: `1px solid ${LINE}`, padding: '8px 12px', margin: '0 0 12px' };
+const note = { fontSize: 13, color: SUB, background: 'var(--shop-surface, #fafafa)', border: LIJN, padding: '8px 12px', margin: '0 0 12px' };
 const hidden = { position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' };
-const eur = (v) => (v == null ? '' : `€ ${Number(v).toFixed(2).replace('.', ',')}`);
+const eur = euro;
 export const SERVICE_PATHS = ['/contact', '/berichten'];
 
 const ses = { get: (k) => { try { return window.sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { if (v == null) window.sessionStorage.removeItem(k); else window.sessionStorage.setItem(k, v); } catch { /* geen opslag */ } } };
@@ -171,8 +170,8 @@ export function useShopService({ api, slug, root, theme, info, cart, update, pat
     window.location.assign(`${base}${m.handle ? `/${m.handle}` : ''}${rest === '/' && m.handle ? '' : rest}${window.location.search}`);
   }, [mk.list, slug, cart, update, root]);
   const selector = mk.market && mk.selector && mk.list.length > 1 ? (
-    <ApplySelect label={tNL("Bezorgen naar")} style={{ border: `1px solid ${LINE}`, padding: '4px 6px', fontSize: 13, background: 'var(--shop-bg, #fff)', color: INK }} value={mk.market.id} onApply={choose}>
-      {mk.list.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.currency}</option>)}
+    <ApplySelect label={tNL("Bezorgen naar")} style={{ border: LIJN, padding: '4px 6px', fontSize: 13, background: 'var(--shop-bg, #fff)', color: INK }} value={mk.market.id} onApply={choose}>
+      {mk.list.map((m) => <option key={m.id} value={m.id}>{m.name}{nieuw() ? ", " : " · "}{m.currency}</option>)}
     </ApplySelect>
   ) : null;
   const banner = (p) => <MarketBanner api={api} market={mk.market} cart={cart} path={p} />;
@@ -208,6 +207,24 @@ function MarketBanner({ api, market, cart, path }) {
 }
 
 // ── Contact ──────────────────────────────────────────────────────────────────
+/** Adres, telefoon en mail van de winkel onder het formulier: dezelfde gegevens als in de footer. */
+function ContactGegevens({ mail = null }) {
+  const c = useContext(ShopLook)?.theme?.footer?.contact || {};
+  const email = c.email || mail;
+  const adres = [c.company, c.address].filter(Boolean).join('\n');
+  const rijen = [adres && [tNL("Adres"), <address key="a" style={{ fontStyle: 'normal', whiteSpace: 'pre-line' }}>{adres}</address>],
+    c.hours && [tNL("Bereikbaar"), <span key="u" style={{ whiteSpace: 'pre-line' }}>{c.hours}</span>],
+    c.phone && [tNL("Telefoon"), <a key="t" className="shop-tap" href={`tel:${String(c.phone).replace(/[^0-9+]/g, '')}`} style={{ color: INK }}>{c.phone}</a>],
+    email && [tNL("E-mail"), <a key="m" className="shop-tap" href={`mailto:${email}`} style={{ color: INK, overflowWrap: 'anywhere' }}>{email}</a>]].filter(Boolean);
+  if (!rijen.length) return null;
+  return (
+    <section className="shop-deel" aria-labelledby="contact-gegevens">
+      <h2 className="shop-kop2" id="contact-gegevens">{tNL("Contactgegevens")}</h2>
+      <dl className="shop-gegevens">{rijen.map(([naam, waarde]) => <div key={naam}><dt>{naam}</dt><dd>{waarde}</dd></div>)}</dl>
+    </section>
+  );
+}
+
 export function ContactPage({ api, query, go, info }) {
   const slug = shopSlug();
   const cfg = useContactForm(api, slug);
@@ -227,31 +244,34 @@ export function ContactPage({ api, query, go, info }) {
   };
   const privacyUrl = info?.terms?.privacyUrl || null;
   return (
-    <div style={{ maxWidth: 620 }}>
-      <h1 style={{ fontSize: 22, marginTop: 0 }}>{product ? tNL("Vraag over dit product") : tNL("Contact")}</h1>
-      {cfg.intro && <p style={{ fontSize: 15, color: INK, whiteSpace: 'pre-line' }}>{cfg.intro}</p>}
-      {!enabled && <p style={{ fontSize: 15 }}>{tNL("Mail ons via")} {cfg.support_email ? <a href={`mailto:${cfg.support_email}`} style={{ color: INK }}>{cfg.support_email}</a> : tNL("het adres onderaan de pagina")}.</p>}
+    <div style={nieuw() ? undefined : { maxWidth: 620 }}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 22, marginTop: 0 }}>{product ? tNL("Vraag over dit product") : tNL("Contact")}</h1>
+      {cfg.intro && <p className={nieuw() ? "shop-intro" : undefined} style={kies({ fontSize: 15, color: INK, whiteSpace: 'pre-line' }, { whiteSpace: 'pre-line' })}>{cfg.intro}</p>}
+      {!enabled && <p className={nieuw() ? "shop-intro" : undefined} style={nieuw() ? undefined : { fontSize: 15 }}>{tNL("Mail ons via")} {cfg.support_email ? <a href={`mailto:${cfg.support_email}`} style={{ color: INK }}>{cfg.support_email}</a> : tNL("het adres onderaan de pagina")}.</p>}
       {enabled && done && (
-        <div role="status" style={{ fontSize: 15 }}>
-          <p style={{ color: '#166534' }}>{done.message}</p>
+        <div role="status" style={nieuw() ? undefined : { fontSize: 15 }}>
+          <p className={nieuw() ? "shop-intro" : undefined} style={{ color: kies('#166534', OK) }}>{done.message}</p>
           {done.token && <button type="button" style={ghost} onClick={() => go(`/berichten#t=${done.token}`)}>{tNL("Bekijk je bericht")}</button>}
         </div>
       )}
       {enabled && !done && (
-        <FormErrors error={err}><form onSubmit={send} style={{ position: 'relative' }}>
+        <FormErrors error={err}><form onSubmit={send} className={nieuw() ? "shop-contactform" : undefined} style={{ position: 'relative' }}>
+          <Blok className="shop-veldrij shop-veldrij--smal1">
           <Field name={tNL("Naam")} field="name"><input style={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} autoComplete="name" /></Field>
           <Field name={tNL("E-mailadres")} field="email"><input style={input} type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={200} autoComplete="email" /></Field>
+          </Blok>
           {!product && <Field name={tNL("Onderwerp")} field="subject"><input style={input} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} maxLength={150} /></Field>}
           <Field name={tNL("Je vraag")} field="message"><textarea style={{ ...input, minHeight: 140 }} required value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} maxLength={5000} /></Field>
           <div style={hidden} aria-hidden="true"><label>{tNL("Laat dit veld leeg")}<input tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} name="website" /></label></div>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14, margin: '4px 0 14px' }}>
-            <input type="checkbox" checked={f.privacy_ok} onChange={(e) => setF({ ...f, privacy_ok: e.target.checked })} required style={{ marginTop: 3 }} />
-            <span>{tNL("We gebruiken je gegevens alleen om je vraag te beantwoorden.")} {privacyUrl ? <a className="shop-tap" href={privacyUrl} target="_blank" rel="noreferrer noopener" style={{ color: INK }}>{tNL("Privacyverklaring")}</a> : null}</span>
+          <label style={kies({ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14, margin: '4px 0 14px' }, { ...keuzeRegel, margin: '4px 0 20px' })}>
+            <input type="checkbox" checked={f.privacy_ok} onChange={(e) => setF({ ...f, privacy_ok: e.target.checked })} required style={kies({ marginTop: 3 }, undefined)} />
+            <span>{tNL("We gebruiken je gegevens alleen om je vraag te beantwoorden.")} {privacyUrl ? <a className={kies('shop-tap', undefined)} href={privacyUrl} target="_blank" rel="noreferrer noopener" style={kies({ color: INK }, { color: INK, textDecoration: 'underline', textUnderlineOffset: 3 })}>{tNL("Privacyverklaring")}</a> : null}</span>
           </label>
           <button type="submit" style={btn} disabled={busy}>{busy ? tNL("Bezig…") : tNL("Versturen")}</button>
           <Err text={err} />
         </form></FormErrors>
       )}
+      {nieuw() && (<ContactGegevens mail={cfg.support_email} />)}
     </div>
   );
 }
@@ -275,12 +295,12 @@ function Thread({ t, onReply }) {
     try { await onReply(text); setText(''); } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   return (
-    <div style={{ borderTop: `1px solid ${LINE}`, padding: '10px 0' }}>
-      <div style={{ fontWeight: 600, fontSize: 15 }}>{t.subject}{t.order_number ? ` · ${tNL("bestelling")} ${t.order_number}` : ''}</div>
+    <div style={{ borderTop: LIJN, padding: kies('10px 0', '18px 0') }}>
+      <div style={{ fontWeight: 600, fontSize: 15 }}>{t.subject}{t.order_number ? kies(` · ${tNL("bestelling")} ${t.order_number}`, `, ${tNL("bestelling")} ${t.order_number}`) : ''}</div>
       <div style={{ fontSize: 12, color: SUB }}>{t.status === 'closed' ? tNL("Afgerond") : t.status === 'waiting' ? tNL("Beantwoord") : tNL("We kijken ernaar")}</div>
       {t.messages.map((m, i) => (
         <div key={i} style={{ borderLeft: `3px solid ${m.author === 'customer' ? LINE : INK}`, padding: '4px 10px', margin: '8px 0' }}>
-          <div style={{ color: SUB, fontSize: 12 }}>{m.author === 'customer' ? tNL("Jij") : (t.shop || tNL("Winkel"))} · {new Date(m.created_at).toLocaleString(shopLocale())}</div>
+          <div style={{ color: SUB, fontSize: 12 }}>{m.author === 'customer' ? tNL("Jij") : (t.shop || tNL("Winkel"))}{nieuw() ? ", " : " · "}{new Date(m.created_at).toLocaleString(shopLocale())}</div>
           <div style={{ whiteSpace: 'pre-line', fontSize: 14 }}>{m.body}</div>
         </div>
       ))}
@@ -301,8 +321,8 @@ export function MessagesPage({ api }) {
   }, [api, token]);
   const reply = async (message) => { const r = await api('/inbox/thread/reply', { method: 'POST', body: { token, message } }); if (r.thread) setT(r.thread); };
   return (
-    <div style={{ maxWidth: 680 }}>
-      <h1 style={{ fontSize: 22, marginTop: 0 }}>{tNL("Je bericht")}</h1>
+    <div style={nieuw() ? undefined : { maxWidth: 680 }}>
+      <h1 className={nieuw() ? "shop-kop" : undefined} style={nieuw() ? undefined : { fontSize: 22, marginTop: 0 }}>{tNL("Je bericht")}</h1>
       <Err text={err} />
       {t && <Thread t={t} onReply={reply} />}
     </div>
@@ -325,19 +345,19 @@ export function OrderQuestion({ o, api, creds, token }) {
   };
   const reply = (tk) => async (message) => { await api('/inbox/thread/reply', { method: 'POST', body: { token: tk, message } }); load(); };
   return (
-    <div style={{ marginTop: 12 }}>
-      <button type="button" style={ghost} onClick={() => setOpen(!open)}>{tNL("Vraag over deze bestelling")}</button>
+    <div style={{ marginTop: kies(12, 14) }}>
+      <button type="button" style={ghost} aria-expanded={open} onClick={() => setOpen(!open)}>{tNL("Vraag over deze bestelling")}</button>
       {open && (
-        <div style={{ border: `1px solid ${LINE}`, padding: 14, marginTop: 10 }}>
+        <div style={kies({ border: `1px solid ${LINE}`, padding: 14, marginTop: 10 }, { ...card, margin: '16px 0 0' })}>
           <Field name={tNL("Je vraag")}><textarea style={{ ...input, minHeight: 100 }} value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} /></Field>
           <button type="button" style={btn} disabled={!text.trim()} onClick={send}>{tNL("Versturen")}</button>
         </div>
       )}
-      {msg && <p style={{ fontSize: 14, color: '#166534' }}>{msg}</p>}
+      {msg && <p style={{ fontSize: 14, color: kies('#166534', OK) }}>{msg}</p>}
       <Err text={err} />
       {threads.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <h3 style={{ fontSize: 16 }}>{tNL("Je vragen over deze bestelling")}</h3>
+          <h3 className={nieuw() ? "shop-kop3" : undefined} style={nieuw() ? undefined : { fontSize: 16 }}>{tNL("Je vragen over deze bestelling")}</h3>
           {threads.map((t) => <Thread key={t.token} t={t} onReply={reply(t.token)} />)}
         </div>
       )}

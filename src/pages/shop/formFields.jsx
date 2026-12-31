@@ -6,10 +6,10 @@
 //    hem dan weg. Een fout zonder bekend veld staat zoals altijd in Err.
 
 import React, { createContext, cloneElement, isValidElement, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import { INK, SUB, RED, label, keuzeRegel, kies } from './front/vorm';
 
-const INK = 'var(--shop-text, #111)'; const SUB = 'var(--shop-muted, #6b7280)';
-const RED = '#991b1b';
-const nameStyle = { display: 'block', fontSize: 13, fontWeight: 600, color: INK, padding: '0 0 6px' };
+const naamStijl = () => kies({ display: 'block', fontSize: 13, fontWeight: 600, color: INK, padding: '0 0 6px' }, label);
+
 const errStyle = { display: 'block', fontSize: 13, color: RED, marginTop: 4 };
 
 const FormCtx = createContext(null);
@@ -45,7 +45,7 @@ export function Err({ text }) {
   const form = useContext(FormCtx);
   const t = errText(text);
   if (!t || (form?.hit && form.error === text)) return null;
-  return <div role="alert" style={{ background: '#fef2f2', color: RED, border: '1px solid #fecaca', padding: '10px 12px', margin: '12px 0', fontSize: 14 }}>{t}</div>;
+  return <div role="alert" style={{ background: '#fef2f2', color: kies(RED, '#991b1b'), border: '1px solid #fecaca', padding: '10px 12px', margin: '12px 0', fontSize: 14 }}>{t}</div>;
 }
 
 /** Veld met zichtbare naam. error: eigen foutmelding (wordt voorgelezen); anders die van FormErrors bij `field`. */
@@ -55,10 +55,10 @@ export function Field({ name, hint = null, field = null, error = null, after = n
   const id = control?.props.id || auto;
   const fromForm = useFieldError(field, id);
   const err = error || fromForm;
-  const hintEl = hint ? <span id={`${id}-hint`} style={{ display: 'block', fontSize: 12, color: SUB, marginTop: 4 }}>{hint}</span> : null;
+  const hintEl = hint ? <span id={`${id}-hint`} style={{ display: 'block', fontSize: kies(12, 13), color: SUB, marginTop: kies(4, 6) }}>{hint}</span> : null;
   const errEl = err ? <span id={`${id}-err`} role={error ? 'alert' : undefined} style={errStyle}>{err}</span> : null;
-  const box = { display: 'block', marginBottom: 12, ...style };
-  if (!control) return <label style={box}><span style={nameStyle}>{name}</span>{children}{hintEl}{errEl}</label>;
+  const box = { display: 'block', marginBottom: kies(12, 18), ...style };
+  if (!control) return <label style={box}><span style={naamStijl()}>{name}</span>{children}{hintEl}{errEl}</label>;
   const el = cloneElement(control, {
     id,
     'aria-describedby': [control.props['aria-describedby'], hint && `${id}-hint`, err && `${id}-err`].filter(Boolean).join(' ') || undefined,
@@ -66,7 +66,7 @@ export function Field({ name, hint = null, field = null, error = null, after = n
   });
   return (
     <div style={box}>
-      <label htmlFor={id} style={nameStyle}>{name}</label>
+      <label htmlFor={id} style={naamStijl()}>{name}</label>
       {after ? <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>{el}{after}</div> : el}
       {hintEl}{errEl}
     </div>
@@ -78,8 +78,8 @@ export function Check({ field = null, checked, onChange, required = false, style
   const id = useId();
   const err = useFieldError(field, id);
   return (
-    <div style={{ marginBottom: 8, ...style }}>
-      <label style={{ display: 'flex', gap: 8, fontSize: 14 }}>
+    <div style={{ marginBottom: kies(8, 12), ...style }}>
+      <label style={kies({ display: 'flex', gap: 8, fontSize: 14 }, keuzeRegel)}>
         <input id={id} type="checkbox" checked={checked} onChange={onChange} required={required} aria-invalid={err ? 'true' : undefined} aria-describedby={err ? `${id}-err` : undefined} />
         <span>{children}</span>
       </label>

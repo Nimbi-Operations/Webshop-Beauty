@@ -1,11 +1,12 @@
-// Productpagina-extra's (F10): video (YouTube/Vimeo pas na een klik, zonder cookies vooraf; of een
+// Productpagina-extra's: video (YouTube/Vimeo pas na een klik, zonder cookies vooraf; of een
 // eigen MP4/WebM met poster, ook pas na een klik), maattabel, kleurstalen uit de instellingen van de winkel, personalisatievelden met
 // meerprijs, pre-order/nabestelling. Gegevens: GET /checkout-plus/products/:ref.
 
 import React, { useEffect, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
-import { SUB, LINE, BG, input, label, linkBtn, eurText } from './ui';
+import { SUB, LIJN, LINE, BG, input, label, linkBtn, eurText } from './ui';
 import { useDialog } from '../legal/a11y';
+import { kies, nieuw } from '../front/vorm'; // vorige of nieuwe vorm van de winkel
 
 export function useProductExtras(api, ref) {
   const [x, setX] = useState(null);
@@ -104,7 +105,7 @@ export function SizeChart({ chart }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useDialog(open && !!chart, () => setOpen(false)); // focus vast in het venster, Escape sluit
   if (!chart) return null;
-  const cell = { padding: '6px 10px', borderBottom: `1px solid ${LINE}`, textAlign: 'left', fontSize: 14 };
+  const cell = { padding: '6px 10px', borderBottom: LIJN, textAlign: 'left', fontSize: 14 };
   return (
     <>
       <button type="button" style={{ ...linkBtn, fontSize: 13, marginLeft: 8 }} onClick={() => setOpen(true)} aria-haspopup="dialog">{tNL("Maattabel")}</button>
@@ -131,14 +132,14 @@ export function SizeChart({ chart }) {
 export function Personalisation({ fields, values, onChange, missing = [] }) {
   if (!fields?.length) return null;
   return (
-    <fieldset style={{ border: `1px solid ${LINE}`, padding: '10px 12px', margin: '0 0 14px' }}>
-      <legend style={{ fontSize: 13, fontWeight: 600 }}>{tNL("Personaliseren")}</legend>
+    <fieldset style={(nieuw() ? { border: 0, borderTop: LIJN, padding: '16px 0 0', margin: '0 0 18px' } : { border: `1px solid ${LINE}`, padding: '10px 12px', margin: '0 0 14px' })}>
+      <legend className={nieuw() ? "shop-kop3" : undefined} style={kies({ fontSize: 13, fontWeight: 600 }, { float: 'left', width: '100%' })}>{tNL("Personaliseren")}</legend>
       {fields.map((f) => (
         <label key={f.key} style={{ display: 'block', marginBottom: 10 }}>
-          <span style={label}>{f.label}{f.required ? ' *' : ''}{f.surcharge_eur > 0 ? <span style={{ color: SUB, fontWeight: 400 }}> · + {eurText(f.surcharge_eur)}</span> : null}</span>
+          <span style={label}>{f.label}{f.required ? ' *' : ''}{f.surcharge_eur > 0 ? <span style={{ color: SUB, fontWeight: 400 }}>{nieuw() ? ", + " : " · + "}{eurText(f.surcharge_eur)}</span> : null}</span>
           <input style={{ ...input, borderColor: missing.includes(f.key) ? '#dc2626' : LINE }} maxLength={f.max_length} value={values[f.key] || ''}
             onChange={(e) => onChange({ ...values, [f.key]: e.target.value })} aria-invalid={missing.includes(f.key) || undefined} />
-          <span style={{ fontSize: 12, color: SUB }}>{tNLt`${(values[f.key] || '').length} van ${f.max_length} tekens`}</span>
+          <span style={{ fontSize: kies(12, 13), color: SUB }}>{tNLt`${(values[f.key] || '').length} van ${f.max_length} tekens`}</span>
         </label>
       ))}
     </fieldset>
@@ -155,5 +156,5 @@ export function PreorderNotice({ preorder, variant }) {
   if (!preorder) return null;
   const short = variant && variant.in_stock === false;
   if (preorder.mode === 'backorder' && !short) return null;
-  return <div role="note" style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '8px 12px', fontSize: 14, marginBottom: 12 }}>{preorder.text}{preorder.note ? ` · ${preorder.note}` : ''}</div>;
+  return <div role="note" style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '8px 12px', fontSize: 14, marginBottom: 12 }}>{preorder.text}{preorder.note ? kies(` · ${preorder.note}`, `, ${preorder.note}`) : ''}</div>;
 }

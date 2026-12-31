@@ -17,6 +17,7 @@ import { productPath } from '../productPath';
 import { withSeasonUsp } from '../levering';
 import { useShopMarketing, InterestChoice } from '../marketing/ShopMarketing';
 import { shopSlug } from '../checkout/ui';
+import { kies, nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const enc = encodeURIComponent;
 const lastPart = (path) => String(path || '').split('>').map((x) => x.trim()).filter(Boolean).pop() || '';
@@ -85,6 +86,7 @@ export function Spotlight({ api, s, root, go }) {
   const st = stockState(p);
   const badges = [...(s.badge ? [{ kind: 'own', label: s.badge }] : []), ...cardBadges(p).filter((b) => b.kind === 'sale')].slice(0, 2);
   const more = s.link && linkHref(s.link) ? s.link : sourceLink(s.source);
+  const punten = spotlightHighlights(p, s.highlights);
   const onTouchStart = (e) => { const t = e.touches[0]; touch.current = { x: t.clientX, at: Date.now() }; setHold(true); };
   const onTouchEnd = (e) => {
     const start = touch.current; touch.current = null;
@@ -110,11 +112,11 @@ export function Spotlight({ api, s, root, go }) {
       </div>
       <div id={`${id}-slide`} className="shop-pro-spot-info" role="group" aria-roledescription={tNL("dia")} aria-label={tNLt`${i + 1} van ${n}`} aria-live={auto ? 'off' : 'polite'}>
         <div key={p.ref} className={`${fade}shop-pro-spot-body`}>
-          <p className="shop-pro-eyebrow">{[p.brand, lastPart(p.category)].filter(Boolean).join(' · ')}</p>
+          <p className={kies("shop-pro-eyebrow", "shop-pro-eyebrow shop-pro-tweetal")}>{(nieuw() ? [p.brand, lastPart(p.category)].filter(Boolean).map((x) => <span key={x}>{x}</span>) : [p.brand, lastPart(p.category)].filter(Boolean).join(' · '))}</p>
           <h2 className="shop-pro-display shop-pro-spot-title"><ProductLink p={p} root={root} go={go}>{p.title}</ProductLink></h2>
-          <ul className="shop-pro-checks">
+          {nieuw() ? punten.length > 0 && <ul className="shop-pro-checks">{punten.map((h) => <li key={h}><ProIcon name="check" size={16} />{h}</li>)}</ul> : <ul className="shop-pro-checks">
             {spotlightHighlights(p, s.highlights).map((h) => <li key={h}><ProIcon name="check" size={16} />{h}</li>)}
-          </ul>
+          </ul>}
           <div className="shop-pro-spot-price">
             <div className="shop-pro-pricerow">
               {Number(p.price_max) > Number(p.price) + 0.004 && <span className="shop-pro-eyebrow" style={{ letterSpacing: '.08em' }}>{tNL("vanaf")}</span>}
