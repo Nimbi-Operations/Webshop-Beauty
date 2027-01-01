@@ -30,7 +30,7 @@ import ProductSafety from './front/ProductSafety'; // productveiligheid (GPSR)
 import { ReportLink } from './legal/LegalPages'; // herroepen, melden, sortering, toegankelijkheid
 import { productAlt } from './legal/a11y';
 import { BeautyProductView } from './shopStijldelen';
-import { INK, SUB, LIJN, LINE, btn, ghost, input, label, eur, textOnly, SHOP_NAME, lastQuery, track } from './shopBasis';
+import { INK, SUB, LIJN, LINE, btn, ghost, input, label, eur, textOnly, SHOP_NAME, lastQuery, track, zetPaginatitel } from './shopBasis';
 import { swatchOf } from './ShopCatalog';
 import { kies, nieuw } from './front/vorm'; // vorige of nieuwe vorm van de winkel
 
@@ -80,7 +80,7 @@ export function Product({ api, refId, addToCart, go, token, wish, compare, wcfg,
   const look = useContext(ShopLook);
   const [showVideo, setShowVideo] = useState(false); // video in de galerij, pas na een klik
   useEffect(() => { setShowVideo(false); }, [refId]);
-  useEffect(() => { if (p?.title) document.title = SHOP_NAME ? `${p.title} · ${SHOP_NAME}` : p.title; }, [p?.title]); // paginatitel (WCAG 2.4.2)
+  useEffect(() => { if (p?.title) zetPaginatitel(SHOP_NAME ? `${p.title} · ${SHOP_NAME}` : p.title); }, [p?.title]); // paginatitel (WCAG 2.4.2)
   useEffect(() => { setP(null); setVariant(null); setPers({}); setMissing([]); api(`/products/${encodeURIComponent(refId)}`).then((d) => { const cw0 = initialColorway(d); setP(d); setCw(cw0); setImg(0); keepRefInUrl(refId, d.ref, d.slug); track([{ type: 'view', ref: d.ref }]); trackShop('view_item', { items: [{ ref: d.ref, title: d.title, brand: d.brand, price: d.variants[0]?.price, quantity: 1 }] }); setVariant(firstVariant(d, cw0)); }).catch((e) => { if (e.code === 'gone' && e.redirect) leaveGoneProduct(root, e.redirect); else setErr(e.message); }); }, [api, refId, root]);
   if (err && !p) return <Err text={err} />;
   if (!p) return <div style={{ color: SUB, minHeight: '100vh' }}>{tNL("Laden…")}</div>;

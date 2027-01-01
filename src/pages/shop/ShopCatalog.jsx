@@ -18,7 +18,7 @@ import { RankingNote } from './legal/LegalPages'; // herroepen, melden, sorterin
 import { productAlt } from './legal/a11y';
 import { catalogFromQuery, catalogToSearch } from './front/catalogusKit';
 import { BeautyProductGrid, BeautyCategoryNav, BeautyCategoryWait } from './shopStijldelen';
-import { INK, SUB, LINE, LIJN, BG, btn, ghost, input, eur, SHOP_NAME, setLastQuery, track } from './shopBasis';
+import { INK, SUB, LINE, LIJN, BG, btn, ghost, input, eur, SHOP_NAME, setLastQuery, track, zetPaginatitel } from './shopBasis';
 import { fotoSoort } from './front/fotoSoort';
 import { linkBtn, kies, nieuw, Vak } from './front/vorm';
 
@@ -279,7 +279,7 @@ function Catalog({ api, go, query, collection = null, addLines = null, embedded 
       setLastQuery(search || null);
     }).catch((e) => setErr(e.message));
   }, [api, f, sel, search, offset, collection, understand]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (collection && col?.title) document.title = SHOP_NAME ? `${col.title} · ${SHOP_NAME}` : col.title; }, [collection, col?.title]); // paginatitel collectie (WCAG 2.4.2)
+  useEffect(() => { if (collection && col?.title) zetPaginatitel(SHOP_NAME ? `${col.title} · ${SHOP_NAME}` : col.title); }, [collection, col?.title]); // paginatitel collectie (WCAG 2.4.2)
   // Niets gevonden: laat in elk geval de populairste producten zien.
   useEffect(() => {
     if (!collection && search && res && res.total === 0 && !res.redirect) api('/products?limit=8').then((d) => setFallback(d.products || [])).catch(() => setFallback([]));

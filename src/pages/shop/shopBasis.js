@@ -67,6 +67,15 @@ const SCREEN_TITLES = {
   '/berichten': () => tNL("Berichten"), '/herroepen': () => tNL("Overeenkomst herroepen"), '/melden': () => tNL("Illegale inhoud melden"),
   '/sortering': () => tNL("Hoe we zoekresultaten sorteren"), '/toegankelijkheid': () => tNL("Toegankelijkheidsverklaring"),
 };
+// Zet de server een titel voor zoekmachines in de pagina (title[data-nimbi-ssr]), dan blijft die staan op de pagina waar
+// de bezoeker binnenkomt: een zoekmachine leest de titel nog een keer nadat de winkel geladen is.
+const startAdres = () => (typeof window === 'undefined' ? '' : `${window.location.pathname}${window.location.search}`);
+const START = { adres: startAdres(), titel: typeof document === 'undefined' ? '' : document.querySelector('title[data-nimbi-ssr]')?.textContent || '' };
+/** Paginatitel zetten; op de eerste pagina gaat de titel van de server voor. */
+export function zetPaginatitel(titel) {
+  if (!titel) return;
+  document.title = START.titel && startAdres() === START.adres ? START.titel : titel;
+}
 // heading: de naam van het scherm als die uit de route volgt (categoriepagina); search: zoekterm (?q= op / of /producten).
 export function screenTitle(path, shopName, { account = null, sale = false, search = '', heading = null } = {}) {
   const own = heading || ((path === '/' || path === '/producten') && search ? `${tNL("Zoekresultaten")}: ${search}`

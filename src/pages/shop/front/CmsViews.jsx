@@ -7,6 +7,7 @@
 // HTML krijgen de winkel-root en gaan via go() (zie CmsHtml).
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { zetPaginatitel } from '../shopBasis';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { aantalProducten } from './proKit';
 import { shopLocale } from './shopTexts'; // datums in de taal van de bezoeker
@@ -368,7 +369,7 @@ export function CmsPageView({ api, go, root, kind = 'page', pageSlug, wcfg, Prod
     api(url).then((d) => {
       if (!alive) return;
       setP(d);
-      const t = d.seo_title || d.title; if (t) document.title = t;
+      const t = d.seo_title || d.title; zetPaginatitel(t);
     }).catch((e) => { if (alive) { setP(null); setErr(e); } });
     return () => { alive = false; };
   }, [api, kind, pageSlug, reload]);
@@ -464,7 +465,7 @@ export function DealsOverview({ api, go, root }) {
   const [err, setErr] = useState(null);
   useEffect(() => {
     let alive = true;
-    document.title = tNL("Aanbiedingen");
+    zetPaginatitel(tNL("Aanbiedingen"));
     api(`/cms/deals?upcoming=true&_=${Date.now()}`).then((d) => { if (alive) setList(Array.isArray(d) ? d : []); }).catch((e) => { if (alive) setErr(e.message); });
     return () => { alive = false; };
   }, [api]);

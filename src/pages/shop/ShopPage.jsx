@@ -49,7 +49,7 @@ import { A11Y_CSS } from './legal/a11y';
 import { useCatalogus, BrandIndex, BrandSalePage, SellPage, KeuzehulpResultBar } from './front/CatalogusViews'; // merken A-Z, sale per merk, verkopen, keuzehulp
 import { keuzehulpOrder } from './front/catalogusKit';
 import { ReturnPortal, BeautyHeader } from './shopStijldelen';
-import { INK, LIJN, CUR, eur, EU, store, shopLang, useApi, useRoute, safeDecode, screenTitle, useRouteMessage, zetValuta, zetWinkelnaam, zetMeetadres } from './shopBasis';
+import { INK, LIJN, CUR, eur, EU, store, shopLang, useApi, useRoute, safeDecode, screenTitle, useRouteMessage, zetValuta, zetWinkelnaam, zetMeetadres, zetPaginatitel } from './shopBasis';
 import { ProductGrid, findCategory, categoryTitle, CategoryCatalog, Catalog } from './ShopCatalog';
 import { PhotoResults, SearchBox } from './ShopSearch';
 import { Product } from './ShopProduct';
@@ -194,7 +194,7 @@ function ShopApp({ slug, root }) {
     return node ? findCategory(tree, node.path) : null;
   }, [path, tree]);
   const routeTitle = shop?.name ? screenTitle(path, shop.name, { account, sale: query.get('sale') === '1', search: query.get('q') || '', heading: catTrail ? categoryTitle(catTrail) : null }) : null;
-  useLayoutEffect(() => { if (routeTitle) document.title = routeTitle; }, [routeTitle, path]);
+  useLayoutEffect(() => { zetPaginatitel(routeTitle); }, [routeTitle, path]);
   const routeMsg = useRouteMessage(`${path}?${query.get('q') || ''}`); // ook een nieuwe zoekopdracht op hetzelfde scherm
   if (err) return <GeenWinkel tekst={err} />;
   if (!shop || !th.ready || !stijlKlaar) return <div style={{ fontFamily: 'system-ui, sans-serif', padding: 40, color: '#6b7280' }}>{tNL("Laden…")}</div>;

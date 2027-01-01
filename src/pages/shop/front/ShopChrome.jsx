@@ -4,6 +4,7 @@
 // alleen via linkHref (geen javascript:).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { zetPaginatitel } from '../shopBasis';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { mergeTheme, themeCss, fontCssList, linkHref, isExternal, safeImg, announcementActive, nodeSlug, setAccess, takePreviewFromUrl, stopPreview, winkelStart } from './themeKit';
 import { useAutoFooterColumns } from './StoreChrome';
@@ -93,7 +94,7 @@ export function useShopHead(path, { title, noindex = false } = {}) {
     // De titel blijft staan (dan van de winkel): document.title schrijft in ditzelfde element, dus weghalen maakt het tabblad leeg.
     document.querySelectorAll('[data-nimbi-ssr]').forEach((n) => (n.nodeName === 'TITLE' ? n.removeAttribute('data-nimbi-ssr') : n.remove()));
   }, [path, first]);
-  useEffect(() => { if (title) document.title = title; }, [title]);
+  useEffect(() => { zetPaginatitel(title); }, [title]);
   useEffect(() => {
     let m = document.querySelector('meta[name="robots"][data-shop-robots]');
     if (!noindex) { if (m) m.remove(); return; }

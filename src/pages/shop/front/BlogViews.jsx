@@ -4,6 +4,7 @@
 // De tekst is body_html van de server (veilige Markdown) via CmsHtml; de rest als tekst.
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { zetPaginatitel } from '../shopBasis';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { CmsHtml, PageProducts } from './CmsViews';
 import { BlogCard, PostMeta } from './BlogCard';
@@ -35,7 +36,7 @@ export function BlogIndex({ api, go, root, query }) {
   const [tag, setTag] = useState(() => query?.get?.('tag') || '');
   const [shown, setShown] = useState(PAGE);
   useEffect(() => { setTag(query?.get?.('tag') || ''); setShown(PAGE); }, [query]);
-  useEffect(() => { document.title = tNL("Blog"); }, []);
+  useEffect(() => { zetPaginatitel(tNL("Blog")); }, []);
   const tags = useMemo(() => tagCloud(posts), [posts]);
   const list = tag ? posts.filter((p) => (p.tags || []).some((t) => String(t).toLowerCase() === tag.toLowerCase())) : posts;
   const featured = !tag && list.length > 2 ? list[0] : null;
